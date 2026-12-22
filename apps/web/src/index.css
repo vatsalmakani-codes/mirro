@@ -1,8 +1,43 @@
 @import "tailwindcss";
 
-html, body, #root {
+:root {
+  --bg-canvas: #f6f4ef;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efece4;
+  --ink-primary: #161618;
+  --ink-muted: #65635d;
+  --border-stone: #e2dfd7;
+  --accent-vermilion: #d94e28;
+  --accent-vermilion-hover: #bf411e;
+  --accent-forest: #1f6e58;
+}
+
+html,
+body,
+#root {
   height: 100%;
   width: 100%;
   margin: 0;
   padding: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+.font-editorial {
+  font-family: 'Instrument Serif', Georgia, serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Subtle paper grain feel on studio surfaces */
+.studio-panel {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border-stone);
+  box-shadow:
+    0 1px 2px rgba(22, 22, 24, 0.04),
+    0 8px 24px -4px rgba(22, 22, 24, 0.06);
+  backdrop-filter: blur(10px);
 }

@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import jwt from '@fastify/jwt';
 import websocket from '@fastify/websocket';
 import { canView } from '@mirro/shared';
@@ -10,13 +12,28 @@ import { roomManager } from './yjs/roomManager.js';
 import { authRoutes } from './routes/auth.js';
 import { workspaceRoutes } from './routes/workspaces.js';
 import { boardRoutes } from './routes/boards.js';
+import { commentRoutes } from './routes/comments.js';
 import { evalRoutes } from './routes/eval.js';
+import { uuidSchema } from './validation/schemas.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const JWT_SECRET = process.env.JWT_SECRET ?? 'dev_mirro_secret_change_in_prod';
 
 export async function buildApp() {
-  const app = Fastify({ logger: true });
+  const app = Fastify({
+    logger: process.env.NODE_ENV !== 'test',
+    bodyLimit: 2 * 1024 * 1024, // 2MB max payload
+  });
+
+  await app.register(helmet, {
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  });
+
+  await app.register(rateLimit, {
+    max: process.env.NODE_ENV === 'test' ? 10_000 : 300,
+    timeWindow: '1 minute',
+  });
 
   await app.register(cors, {
     origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true,
@@ -25,6 +42,7 @@ export async function buildApp() {
 
   await app.register(jwt, {
     secret: JWT_SECRET,
+    sign: { expiresIn: '7d' },
   });
 
   await app.register(websocket);
@@ -34,6 +52,7 @@ export async function buildApp() {
   await app.register(authRoutes);
   await app.register(workspaceRoutes);
   await app.register(boardRoutes);
+  await app.register(commentRoutes);
   await app.register(evalRoutes);
 
   // Yjs WebSocket sync endpoint
@@ -41,7 +60,13 @@ export async function buildApp() {
     Params: { boardId: string };
     Querystring: { token?: string };
   }>('/ws/boards/:boardId', { websocket: true }, async (socket, request) => {
-    const { boardId } = request.params;
+    const parsedId = uuidSchema.safeParse(request.params.boardId);
+    if (!parsedId.success) {
+      socket.close(4000, 'Invalid board ID');
+      return;
+    }
+    const boardId = parsedId.data;
+
     const token =
       request.query.token ||
       request.headers.authorization?.replace(/^Bearer\s+/i, '');

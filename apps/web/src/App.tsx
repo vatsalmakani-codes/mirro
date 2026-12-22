@@ -1,14 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Bell,
   Circle,
+  Download,
   Frame,
   Hand,
   History,
   LogOut,
+  MessageSquare,
   MousePointer2,
   Plus,
   Redo2,
+  Search,
   Share2,
   Square,
   StickyNote,
@@ -23,7 +27,11 @@ import type { BoardRole } from '@mirro/shared';
 import { canAdmin, canEdit } from '@mirro/shared';
 import { apiFetch, getToken, setToken } from './api';
 import { WhiteboardCanvas, type ToolType } from './components/WhiteboardCanvas';
+import { Minimap } from './components/Minimap';
+import { CommentsPanel, type BoardComment } from './components/CommentsPanel';
 import { useBoardSync } from './yjs/useBoardSync';
+import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
+import { downloadPng, downloadSvg, exportPdf } from './utils/exportBoard';
 
 interface User {
   id: string;
@@ -50,28 +58,46 @@ interface SnapshotVersion {
   version: number;
   label: string | null;
   created_at: string;
-  created_by_name: string | null;
 }
+
+interface NotificationItem {
+  id: string;
+  board_id: string;
+  board_title: string;
+  message: string;
+  read: boolean;
+  created_at: string;
+}
+
+const SWATCHES = ['#FEF08A', '#FED7AA', '#FECDD3', '#BBF7D0', '#DBEAFE', '#E9D5FF', '#FFFFFF'];
 
 function BoardView({
   boardId,
   user,
+  initialTemplate,
   onBack,
 }: {
   boardId: string;
   user: User;
+  initialTemplate?: TemplateId | null;
   onBack: () => void;
 }) {
-  const [boardTitle, setBoardTitle] = useState('Board');
+  const [boardTitle, setBoardTitle] = useState('Untitled Studio');
   const [role, setRole] = useState<BoardRole>('viewer');
   const [activeTool, setActiveTool] = useState<ToolType>('select');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [showHistory, setShowHistory] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [showExport, setShowExport] = useState(false);
   const [versions, setVersions] = useState<SnapshotVersion[]>([]);
+  const [comments, setComments] = useState<BoardComment[]>([]);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [shareRole, setShareRole] = useState<'editor' | 'commenter' | 'viewer'>('editor');
+
+  const canvasElRef = useRef<HTMLCanvasElement | null>(null);
+  const templateAppliedRef = useRef(false);
 
   const {
     objects,
@@ -93,12 +119,54 @@ function BoardView({
         setRole(res.role);
       })
       .catch(console.error);
+
+    apiFetch<{ comments: BoardComment[] }>(`/api/boards/${boardId}/comments`)
+      .then((res) => setComments(res.comments))
+      .catch(console.error);
   }, [boardId]);
 
+  useEffect(() => {
+    if (!initialTemplate || templateAppliedRef.current || !canEdit(role)) return;
+    if (status !== 'connected') return;
+    templateAppliedRef.current = true;
+    const tpl = BOARD_TEMPLATES.find((t) => t.id === initialTemplate);
+    if (tpl) {
+      for (const obj of tpl.objects()) {
+        upsertObject(obj);
+      }
+    }
+  }, [initialTemplate, role, status, upsertObject]);
+
+  // Keyboard shortcuts for tools
+  useEffect(() => {
+    const map: Record<string, ToolType> = {
+      v: 'select',
+      h: 'hand',
+      s: 'sticky',
+      r: 'rect',
+      e: 'ellipse',
+      t: 'text',
+      c: 'connector',
+      f: 'frame',
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.metaKey ||
+        e.ctrlKey
+      ) {
+        return;
+      }
+      const tool = map[e.key.toLowerCase()];
+      if (tool) setActiveTool(tool);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const loadHistory = async () => {
-    const res = await apiFetch<{ versions: SnapshotVersion[] }>(
-      `/api/boards/${boardId}/history`
-    );
+    const res = await apiFetch<{ versions: SnapshotVersion[] }>(`/api/boards/${boardId}/history`);
     setVersions(res.versions);
   };
 
@@ -113,91 +181,159 @@ function BoardView({
   };
 
   const handleRestore = async (snapshotId: string) => {
-    await apiFetch(`/api/boards/${boardId}/history/${snapshotId}/restore`, {
-      method: 'POST',
-    });
+    await apiFetch(`/api/boards/${boardId}/history/${snapshotId}/restore`, { method: 'POST' });
     await loadHistory();
   };
 
   const handleCreateShareLink = async () => {
     const res = await apiFetch<{ shareLink: { token: string } }>(
       `/api/boards/${boardId}/share-links`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ role: shareRole }),
-      }
+      { method: 'POST', body: JSON.stringify({ role: shareRole }) }
     );
     const url = `${window.location.origin}/?share=${res.shareLink.token}`;
     setShareUrl(url);
     await navigator.clipboard?.writeText(url).catch(() => {});
   };
 
-  const tools: { id: ToolType; label: string; icon: React.ReactNode }[] = [
-    { id: 'select', label: 'Select', icon: <MousePointer2 className="h-4 w-4" /> },
-    { id: 'hand', label: 'Pan', icon: <Hand className="h-4 w-4" /> },
-    { id: 'sticky', label: 'Sticky Note', icon: <StickyNote className="h-4 w-4" /> },
-    { id: 'rect', label: 'Rectangle', icon: <Square className="h-4 w-4" /> },
-    { id: 'ellipse', label: 'Ellipse', icon: <Circle className="h-4 w-4" /> },
-    { id: 'text', label: 'Text', icon: <Type className="h-4 w-4" /> },
-    { id: 'connector', label: 'Connector', icon: <ArrowRight className="h-4 w-4" /> },
-    { id: 'frame', label: 'Frame', icon: <Frame className="h-4 w-4" /> },
+  const handleAddComment = async (body: string, objectId: string | null) => {
+    const res = await apiFetch<{ comment: BoardComment }>(`/api/boards/${boardId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body, objectId }),
+    });
+    setComments((prev) => [...prev, res.comment]);
+  };
+
+  const handleToggleResolve = async (commentId: string, resolved: boolean) => {
+    const res = await apiFetch<{ comment: BoardComment }>(
+      `/api/boards/${boardId}/comments/${commentId}/resolve`,
+      { method: 'PATCH', body: JSON.stringify({ resolved }) }
+    );
+    setComments((prev) =>
+      prev.map((c) => (c.id === commentId ? { ...c, resolved: res.comment.resolved } : c))
+    );
+  };
+
+  const tools: { id: ToolType; label: string; keyHint: string; icon: React.ReactNode }[] = [
+    { id: 'select', label: 'Select', keyHint: 'V', icon: <MousePointer2 className="h-4 w-4" /> },
+    { id: 'hand', label: 'Pan', keyHint: 'H', icon: <Hand className="h-4 w-4" /> },
+    { id: 'sticky', label: 'Sticky Note', keyHint: 'S', icon: <StickyNote className="h-4 w-4" /> },
+    { id: 'rect', label: 'Rectangle', keyHint: 'R', icon: <Square className="h-4 w-4" /> },
+    { id: 'ellipse', label: 'Ellipse', keyHint: 'E', icon: <Circle className="h-4 w-4" /> },
+    { id: 'text', label: 'Text', keyHint: 'T', icon: <Type className="h-4 w-4" /> },
+    { id: 'connector', label: 'Connector', keyHint: 'C', icon: <ArrowRight className="h-4 w-4" /> },
+    { id: 'frame', label: 'Frame', keyHint: 'F', icon: <Frame className="h-4 w-4" /> },
   ];
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-slate-50">
-      {/* Top Bar */}
-      <header className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-slate-200 bg-white/95 px-3.5 py-2 shadow-sm backdrop-blur">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#F6F4EF]">
+      {/* Top Studio Header */}
+      <header className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+        <div className="studio-panel pointer-events-auto flex items-center gap-3 rounded-2xl px-3.5 py-2">
           <button
             onClick={onBack}
-            className="text-sm font-bold tracking-tight text-indigo-600 hover:text-indigo-700"
+            className="font-editorial text-xl tracking-tight text-[#D94E28] hover:opacity-80"
           >
             Mirro
           </button>
-          <span className="text-slate-300">/</span>
-          <span className="text-sm font-semibold text-slate-800">{boardTitle}</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 capitalize">
+          <span className="h-4 w-px bg-[#E2DFD7]" />
+          <span className="text-sm font-semibold text-[#161618]">{boardTitle}</span>
+          <span className="font-mono-tech rounded-md bg-[#EFECE4] px-2 py-0.5 text-[11px] font-medium uppercase text-[#65635D]">
             {role}
           </span>
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
               status === 'connected'
-                ? 'bg-emerald-50 text-emerald-700'
+                ? 'bg-[#1F6E58]/10 text-[#1F6E58]'
                 : status === 'connecting'
-                  ? 'bg-amber-50 text-amber-700'
-                  : 'bg-rose-50 text-rose-700'
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-rose-100 text-rose-800'
             }`}
           >
-            {status === 'connected' ? (
-              <Wifi className="h-3 w-3" />
-            ) : (
-              <WifiOff className="h-3 w-3" />
-            )}
+            {status === 'connected' ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
             {status}
           </span>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur">
-          <span className="text-xs text-slate-500">
-            {objects.length} objects · {cursors.length + 1} online
+        <div className="studio-panel pointer-events-auto flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5">
+          <span className="font-mono-tech hidden md:inline px-2 text-[11px] text-[#65635D]">
+            {objects.length} objs · {cursors.length + 1} live
           </span>
+
+          <button
+            onClick={() => {
+              setShowComments((v) => !v);
+              setShowHistory(false);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+              showComments ? 'bg-[#161618] text-white' : 'text-[#161618] hover:bg-[#EFECE4]'
+            }`}
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span>{comments.filter((c) => !c.resolved).length}</span>
+          </button>
+
           <button
             onClick={() => {
               const next = !showHistory;
               setShowHistory(next);
+              setShowComments(false);
               if (next) void loadHistory();
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+              showHistory ? 'bg-[#161618] text-white' : 'text-[#161618] hover:bg-[#EFECE4]'
+            }`}
           >
             <History className="h-3.5 w-3.5" />
-            History
+            <span className="hidden sm:inline">History</span>
           </button>
+
+          <div className="relative">
+            <button
+              onClick={() => setShowExport((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Export</span>
+            </button>
+            {showExport && (
+              <div className="studio-panel absolute right-0 top-10 z-40 w-40 rounded-xl p-1.5">
+                <button
+                  onClick={() => {
+                    downloadPng(canvasElRef.current, boardTitle);
+                    setShowExport(false);
+                  }}
+                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#EFECE4]"
+                >
+                  Export PNG
+                </button>
+                <button
+                  onClick={() => {
+                    downloadSvg(objects, boardTitle);
+                    setShowExport(false);
+                  }}
+                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#EFECE4]"
+                >
+                  Export SVG
+                </button>
+                <button
+                  onClick={() => {
+                    exportPdf(objects, boardTitle);
+                    setShowExport(false);
+                  }}
+                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#EFECE4]"
+                >
+                  Export PDF
+                </button>
+              </div>
+            )}
+          </div>
+
           {canAdmin(role) && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 pl-1 border-l border-[#E2DFD7]">
               <select
                 value={shareRole}
                 onChange={(e) => setShareRole(e.target.value as 'editor' | 'commenter' | 'viewer')}
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+                className="rounded-lg border border-[#E2DFD7] bg-[#F6F4EF] px-2 py-1 text-xs text-[#161618]"
               >
                 <option value="editor">Editor</option>
                 <option value="commenter">Commenter</option>
@@ -205,7 +341,7 @@ function BoardView({
               </select>
               <button
                 onClick={handleCreateShareLink}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#D94E28] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#BF411E]"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 Share
@@ -216,103 +352,133 @@ function BoardView({
       </header>
 
       {shareUrl && (
-        <div className="absolute top-16 right-3 z-30 w-80 rounded-xl border border-indigo-200 bg-white p-3 shadow-lg">
+        <div className="studio-panel absolute top-16 right-3 z-30 w-80 rounded-2xl p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-800">
-              Share link copied! ({shareRole})
+            <span className="text-xs font-semibold text-[#161618]">
+              Share link copied ({shareRole})
             </span>
             <button
               onClick={() => setShareUrl(null)}
-              className="text-xs text-slate-400 hover:text-slate-600"
+              className="text-xs text-[#65635D] hover:text-[#161618]"
             >
-              Close
+              Dismiss
             </button>
           </div>
           <input
             readOnly
             value={shareUrl}
             onClick={(e) => e.currentTarget.select()}
-            className="mt-2 w-full rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-600"
+            className="font-mono-tech mt-2 w-full rounded-lg border border-[#E2DFD7] bg-[#F6F4EF] px-2.5 py-1.5 text-[11px] text-[#161618]"
           />
         </div>
       )}
 
-      {/* Left Toolbar */}
-      <aside className="absolute left-3 top-1/2 z-20 -translate-y-1/2 flex flex-col gap-1 rounded-xl border border-slate-200 bg-white/95 p-1.5 shadow-md backdrop-blur">
-        {tools.map((t) => {
-          const disabled = !canEdit(role) && t.id !== 'select' && t.id !== 'hand';
-          return (
-            <button
-              key={t.id}
-              disabled={disabled}
-              title={t.label}
-              onClick={() => setActiveTool(t.id)}
-              className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
-                activeTool === t.id
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : disabled
-                    ? 'text-slate-300 cursor-not-allowed'
-                    : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              {t.icon}
-            </button>
-          );
-        })}
-        <div className="my-1 h-px bg-slate-200" />
-        <button
-          disabled={!canUndo || !canEdit(role)}
-          onClick={undo}
-          title="Undo"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:text-slate-300"
-        >
-          <Undo2 className="h-4 w-4" />
-        </button>
-        <button
-          disabled={!canRedo || !canEdit(role)}
-          onClick={redo}
-          title="Redo"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:text-slate-300"
-        >
-          <Redo2 className="h-4 w-4" />
-        </button>
-      </aside>
+      {/* Bottom-Center Tactile Dock */}
+      <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 flex flex-col items-center gap-2">
+        {selectedIds.length > 0 && canEdit(role) && (
+          <div className="studio-panel pointer-events-auto flex items-center gap-1.5 rounded-full px-3 py-1.5">
+            {SWATCHES.map((color) => (
+              <button
+                key={color}
+                title={`Color ${color}`}
+                onClick={() => selectedIds.forEach((id) => upsertObject({ id, color }))}
+                style={{ backgroundColor: color }}
+                className="h-5 w-5 rounded-full border border-black/15 transition hover:scale-110"
+              />
+            ))}
+          </div>
+        )}
+
+        <nav className="studio-panel pointer-events-auto flex items-center gap-1 rounded-2xl p-1.5">
+          {tools.map((t) => {
+            const disabled = !canEdit(role) && t.id !== 'select' && t.id !== 'hand';
+            return (
+              <button
+                key={t.id}
+                disabled={disabled}
+                title={`${t.label} (${t.keyHint})`}
+                onClick={() => setActiveTool(t.id)}
+                className={`relative flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                  activeTool === t.id
+                    ? 'bg-[#D94E28] text-white shadow-sm'
+                    : disabled
+                      ? 'cursor-not-allowed text-[#C8C5BC]'
+                      : 'text-[#161618] hover:bg-[#EFECE4]'
+                }`}
+              >
+                {t.icon}
+                <span className="font-mono-tech absolute bottom-0.5 right-1 text-[8px] opacity-60">
+                  {t.keyHint}
+                </span>
+              </button>
+            );
+          })}
+          <div className="mx-1 h-5 w-px bg-[#E2DFD7]" />
+          <button
+            disabled={!canUndo || !canEdit(role)}
+            onClick={undo}
+            title="Undo"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#161618] hover:bg-[#EFECE4] disabled:text-[#C8C5BC]"
+          >
+            <Undo2 className="h-4 w-4" />
+          </button>
+          <button
+            disabled={!canRedo || !canEdit(role)}
+            onClick={redo}
+            title="Redo"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#161618] hover:bg-[#EFECE4] disabled:text-[#C8C5BC]"
+          >
+            <Redo2 className="h-4 w-4" />
+          </button>
+        </nav>
+      </div>
+
+      {/* Comments Sidebar */}
+      {showComments && (
+        <CommentsPanel
+          comments={comments}
+          role={role}
+          selectedObjectId={selectedIds.length === 1 ? selectedIds[0] : null}
+          onAddComment={handleAddComment}
+          onToggleResolve={handleToggleResolve}
+          onClose={() => setShowComments(false)}
+        />
+      )}
 
       {/* Version History Drawer */}
       {showHistory && (
-        <aside className="absolute right-3 top-16 bottom-16 z-20 w-72 flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-lg">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 className="text-sm font-semibold text-slate-800">Version History</h3>
+        <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-76 flex-col rounded-2xl p-4">
+          <div className="flex items-center justify-between border-b border-[#E2DFD7] pb-3">
+            <h3 className="text-sm font-semibold text-[#161618]">Version History</h3>
             {canEdit(role) && (
               <button
                 onClick={handleCreateCheckpoint}
-                className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                className="rounded-lg bg-[#161618] px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
               >
                 + Checkpoint
               </button>
             )}
           </div>
-          <div className="mt-3 flex-1 overflow-y-auto space-y-2">
+          <div className="mt-3 flex-1 space-y-2 overflow-y-auto">
             {versions.length === 0 && (
-              <p className="text-xs text-slate-400">No snapshots saved yet.</p>
+              <p className="text-xs text-[#65635D]">No snapshots saved yet.</p>
             )}
             {versions.map((v) => (
-              <div
-                key={v.id}
-                className="rounded-lg border border-slate-200 p-2.5 text-xs"
-              >
-                <div className="flex items-center justify-between font-semibold text-slate-800">
-                  <span>v{v.version} {v.label ? `· ${v.label}` : ''}</span>
+              <div key={v.id} className="rounded-xl border border-[#E2DFD7] bg-white p-3 text-xs">
+                <div className="flex items-center justify-between font-semibold text-[#161618]">
+                  <span className="font-mono-tech">
+                    v{v.version} {v.label ? `· ${v.label}` : ''}
+                  </span>
                   {canEdit(role) && (
                     <button
                       onClick={() => handleRestore(v.id)}
-                      className="text-indigo-600 hover:underline"
+                      className="text-[#D94E28] hover:underline"
                     >
                       Restore
                     </button>
                   )}
                 </div>
-                <div className="mt-1 text-slate-400">
+                <div className="mt-1 text-[11px] text-[#65635D]">
                   {new Date(v.created_at).toLocaleString()}
                 </div>
               </div>
@@ -321,11 +487,26 @@ function BoardView({
         </aside>
       )}
 
-      {/* Zoom Controls */}
-      <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-xl border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur">
+      {/* Bottom-Left Minimap */}
+      <div className="absolute bottom-4 left-3 z-20">
+        <Minimap
+          objects={objects}
+          pan={pan}
+          zoom={zoom}
+          onPanTo={(wx, wy) =>
+            setPan({
+              x: window.innerWidth / 2 - wx * zoom,
+              y: window.innerHeight / 2 - wy * zoom,
+            })
+          }
+        />
+      </div>
+
+      {/* Bottom-Right Zoom Controls */}
+      <div className="studio-panel absolute bottom-4 right-3 z-20 flex items-center gap-1 rounded-xl p-1">
         <button
           onClick={() => setZoom((z) => Math.max(0.15, z * 0.85))}
-          className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100"
+          className="rounded-lg p-1.5 text-[#161618] hover:bg-[#EFECE4]"
         >
           <ZoomOut className="h-4 w-4" />
         </button>
@@ -334,19 +515,18 @@ function BoardView({
             setZoom(1);
             setPan({ x: 0, y: 0 });
           }}
-          className="px-2 text-xs font-medium text-slate-700"
+          className="font-mono-tech px-2 text-xs font-medium text-[#161618]"
         >
           {Math.round(zoom * 100)}%
         </button>
         <button
           onClick={() => setZoom((z) => Math.min(4, z * 1.15))}
-          className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100"
+          className="rounded-lg p-1.5 text-[#161618] hover:bg-[#EFECE4]"
         >
           <ZoomIn className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Infinite Canvas */}
       <WhiteboardCanvas
         objects={objects}
         cursors={cursors}
@@ -362,6 +542,7 @@ function BoardView({
         onZoomChange={setZoom}
         pan={pan}
         onPanChange={setPan}
+        canvasElementRef={canvasElRef}
       />
     </div>
   );
@@ -379,18 +560,22 @@ export function App() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
   const [boards, setBoards] = useState<BoardSummary[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
+  const [pendingTemplate, setPendingTemplate] = useState<TemplateId | null>(null);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [newBoardTitle, setNewBoardTitle] = useState('Sprint Retro');
+  const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>('retro');
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [showNotifs, setShowNotifs] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlToken = params.get('token');
     const urlBoard = params.get('boardId');
-    if (urlToken) {
-      setToken(urlToken);
-    }
+    if (urlToken) setToken(urlToken);
 
-    const token = getToken();
-    if (!token) {
+    if (!getToken()) {
       setLoading(false);
       return;
     }
@@ -400,19 +585,16 @@ export function App() {
         setUser(res.user);
         const shareToken = params.get('share');
         if (shareToken) {
-          const joined = await apiFetch<{ boardId: string }>(
-            `/api/share/${shareToken}/join`,
-            { method: 'POST' }
-          );
+          const joined = await apiFetch<{ boardId: string }>(`/api/share/${shareToken}/join`, {
+            method: 'POST',
+          });
           setActiveBoardId(joined.boardId);
           window.history.replaceState({}, '', '/');
         } else if (urlBoard) {
           setActiveBoardId(urlBoard);
         }
       })
-      .catch(() => {
-        setToken(null);
-      })
+      .catch(() => setToken(null))
       .finally(() => setLoading(false));
   }, []);
 
@@ -425,6 +607,10 @@ export function App() {
           setActiveWorkspaceId(res.workspaces[0].id);
         }
       })
+      .catch(console.error);
+
+    apiFetch<{ notifications: NotificationItem[] }>('/api/notifications')
+      .then((res) => setNotifications(res.notifications))
       .catch(console.error);
   }, [user, activeWorkspaceId]);
 
@@ -452,86 +638,128 @@ export function App() {
     }
   };
 
-  const handleCreateBoard = async () => {
-    const title = window.prompt('Board title:', 'Sprint Retro');
-    if (!title) return;
+  const handleCreateBoard = async (e: React.FormEvent) => {
+    e.preventDefault();
     const res = await apiFetch<{ board: BoardSummary }>('/api/boards', {
       method: 'POST',
-      body: JSON.stringify({ workspaceId: activeWorkspaceId, title }),
+      body: JSON.stringify({
+        workspaceId: activeWorkspaceId,
+        title: newBoardTitle.trim() || 'Untitled Studio',
+      }),
     });
     setBoards((prev) => [res.board, ...prev]);
+    setPendingTemplate(selectedTemplate);
+    setShowTemplateModal(false);
     setActiveBoardId(res.board.id);
+  };
+
+  const markNotificationRead = async (id: string) => {
+    await apiFetch(`/api/notifications/${id}/read`, { method: 'POST' });
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center text-sm text-slate-500">
-        Loading Mirro...
+      <div className="flex h-screen items-center justify-center bg-[#F6F4EF] text-sm text-[#65635D]">
+        Preparing Mirro Studio...
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Mirro</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Realtime collaborative whiteboard with AI facilitator
-          </p>
+      <div className="grid min-h-screen grid-cols-1 bg-[#F6F4EF] lg:grid-cols-12">
+        <div className="hidden lg:flex lg:col-span-7 flex-col justify-between border-r border-[#E2DFD7] bg-[#EFECE4] p-12">
+          <div className="font-editorial text-3xl text-[#161618]">Mirro</div>
+          <div className="max-w-xl">
+            <h1 className="font-editorial text-5xl leading-[1.08] tracking-tight text-[#161618]">
+              Where distributed teams think on an infinite canvas.
+            </h1>
+            <p className="mt-5 text-base leading-relaxed text-[#65635D]">
+              Conflict-free CRDT synchronization, offline-first IndexedDB persistence, role-based
+              access control, and an AI facilitator built for real engineering sessions.
+            </p>
+          </div>
+          <div className="font-mono-tech flex items-center gap-6 text-xs text-[#65635D]">
+            <span>Yjs CRDT</span>
+            <span>·</span>
+            <span>2,000+ Objects @ 60fps</span>
+            <span>·</span>
+            <span>Server-Enforced RBAC</span>
+          </div>
+        </div>
 
-          <form onSubmit={handleAuth} className="mt-6 space-y-4">
-            {authMode === 'register' && (
+        <div className="flex items-center justify-center p-6 lg:col-span-5">
+          <div className="w-full max-w-sm rounded-2xl border border-[#E2DFD7] bg-white p-8 shadow-sm">
+            <div className="font-editorial text-2xl text-[#D94E28] lg:hidden">Mirro</div>
+            <h2 className="mt-1 text-xl font-semibold text-[#161618]">
+              {authMode === 'login' ? 'Sign in to your studio' : 'Create your studio account'}
+            </h2>
+            <p className="mt-1 text-xs text-[#65635D]">
+              {authMode === 'login'
+                ? 'Welcome back. Enter your credentials below.'
+                : 'Use at least 8 characters for your password.'}
+            </p>
+
+            <form onSubmit={handleAuth} className="mt-6 space-y-4">
+              {authMode === 'register' && (
+                <div>
+                  <label className="block text-xs font-medium text-[#161618]">Full name</label>
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3.5 py-2.5 text-sm outline-none focus:border-[#D94E28] focus:bg-white"
+                    placeholder="Alex Rivera"
+                  />
+                </div>
+              )}
               <div>
-                <label className="block text-xs font-medium text-slate-700">Name</label>
+                <label className="block text-xs font-medium text-[#161618]">Work email</label>
                 <input
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                  placeholder="Alex Rivera"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3.5 py-2.5 text-sm outline-none focus:border-[#D94E28] focus:bg-white"
+                  placeholder="alex@company.com"
                 />
               </div>
-            )}
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Email</label>
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                placeholder="alex@company.com"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Password</label>
-              <input
-                required
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                placeholder="••••••••"
-              />
-            </div>
-            {error && <p className="text-xs text-rose-600">{error}</p>}
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              {authMode === 'login' ? 'Sign in' : 'Create account'}
-            </button>
-          </form>
+              <div>
+                <label className="block text-xs font-medium text-[#161618]">Password</label>
+                <input
+                  required
+                  minLength={authMode === 'register' ? 8 : 1}
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3.5 py-2.5 text-sm outline-none focus:border-[#D94E28] focus:bg-white"
+                  placeholder="••••••••"
+                />
+              </div>
+              {error && (
+                <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#D94E28] py-2.5 text-sm font-semibold text-white transition hover:bg-[#BF411E]"
+              >
+                {authMode === 'login' ? 'Sign in' : 'Create account'}
+              </button>
+            </form>
 
-          <button
-            onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}
-            className="mt-4 w-full text-center text-xs text-indigo-600 hover:underline"
-          >
-            {authMode === 'login'
-              ? "Don't have an account? Register"
-              : 'Already have an account? Sign in'}
-          </button>
+            <button
+              onClick={() => {
+                setError(null);
+                setAuthMode(authMode === 'login' ? 'register' : 'login');
+              }}
+              className="mt-5 w-full text-center text-xs font-medium text-[#65635D] hover:text-[#161618]"
+            >
+              {authMode === 'login'
+                ? 'New to Mirro? Create an account'
+                : 'Already have an account? Sign in'}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -542,77 +770,207 @@ export function App() {
       <BoardView
         boardId={activeBoardId}
         user={user}
-        onBack={() => setActiveBoardId(null)}
+        initialTemplate={pendingTemplate}
+        onBack={() => {
+          setPendingTemplate(null);
+          setActiveBoardId(null);
+        }}
       />
     );
   }
 
+  const unreadCount = notifications.filter((n) => !n.read).length;
+  const filteredBoards = boards.filter((b) =>
+    b.title.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-xl font-bold text-indigo-600">Mirro</span>
-          <select
-            value={activeWorkspaceId ?? ''}
-            onChange={(e) => setActiveWorkspaceId(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700"
-          >
-            {workspaces.map((ws) => (
-              <option key={ws.id} value={ws.id}>
-                {ws.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-slate-600">{user.name}</span>
-          <button
-            onClick={() => {
-              setToken(null);
-              setUser(null);
-            }}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"
-          >
-            <LogOut className="h-4 w-4" />
-            Sign out
-          </button>
+    <div className="min-h-screen bg-[#F6F4EF]">
+      <header className="border-b border-[#E2DFD7] bg-white px-6 py-3.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between">
+          <div className="flex items-center gap-4">
+            <span className="font-editorial text-2xl text-[#D94E28]">Mirro</span>
+            <select
+              value={activeWorkspaceId ?? ''}
+              onChange={(e) => setActiveWorkspaceId(e.target.value)}
+              className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-1.5 text-xs font-semibold text-[#161618]"
+            >
+              {workspaces.map((ws) => (
+                <option key={ws.id} value={ws.id}>
+                  {ws.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifs((v) => !v)}
+                className="relative rounded-xl border border-[#E2DFD7] p-2 text-[#161618] hover:bg-[#F6F4EF]"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#D94E28] text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+              {showNotifs && (
+                <div className="studio-panel absolute right-0 top-12 z-40 w-80 rounded-2xl p-3">
+                  <div className="border-b border-[#E2DFD7] pb-2 text-xs font-semibold text-[#161618]">
+                    Notifications
+                  </div>
+                  <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+                    {notifications.length === 0 && (
+                      <p className="py-4 text-center text-xs text-[#65635D]">All caught up.</p>
+                    )}
+                    {notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        onClick={() => {
+                          void markNotificationRead(n.id);
+                          setActiveBoardId(n.board_id);
+                          setShowNotifs(false);
+                        }}
+                        className={`w-full rounded-xl border p-2.5 text-left text-xs transition ${
+                          n.read
+                            ? 'border-[#E2DFD7]/60 bg-[#F6F4EF]/50 text-[#65635D]'
+                            : 'border-[#D94E28]/30 bg-white text-[#161618]'
+                        }`}
+                      >
+                        <div className="font-semibold">{n.board_title}</div>
+                        <div className="mt-0.5 line-clamp-2">{n.message}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <span className="hidden sm:inline text-xs font-medium text-[#65635D]">{user.name}</span>
+            <button
+              onClick={() => {
+                setToken(null);
+                setUser(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#65635D] hover:bg-[#EFECE4] hover:text-[#161618]"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Boards</h2>
-          <button
-            onClick={handleCreateBoard}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" />
-            New Board
-          </button>
+      <main className="mx-auto max-w-6xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-editorial text-3xl text-[#161618]">Studio Boards</h1>
+            <p className="text-xs text-[#65635D]">
+              Create a blank canvas or launch from an engineering template.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#65635D]" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter boards..."
+                className="rounded-xl border border-[#E2DFD7] bg-white pl-8 pr-3 py-2 text-xs outline-none focus:border-[#D94E28]"
+              />
+            </div>
+            <button
+              onClick={() => setShowTemplateModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#D94E28] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#BF411E]"
+            >
+              <Plus className="h-4 w-4" />
+              New Board
+            </button>
+          </div>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {boards.map((b) => (
+          {filteredBoards.map((b) => (
             <button
               key={b.id}
               onClick={() => setActiveBoardId(b.id)}
-              className="group rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+              className="group rounded-2xl border border-[#E2DFD7] bg-white p-5 text-left transition hover:border-[#D94E28]/60 hover:shadow-md"
             >
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-900 group-hover:text-indigo-600">
+                <span className="font-semibold text-[#161618] group-hover:text-[#D94E28]">
                   {b.title}
                 </span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs capitalize text-slate-600">
+                <span className="font-mono-tech rounded-md bg-[#EFECE4] px-2 py-0.5 text-[10px] uppercase text-[#65635D]">
                   {b.role}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-3 text-xs text-[#65635D]">
                 Updated {new Date(b.updated_at).toLocaleDateString()}
               </p>
             </button>
           ))}
         </div>
       </main>
+
+      {showTemplateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleCreateBoard}
+            className="w-full max-w-lg rounded-2xl border border-[#E2DFD7] bg-white p-6 shadow-xl"
+          >
+            <h2 className="font-editorial text-2xl text-[#161618]">Create a new board</h2>
+            <div className="mt-4">
+              <label className="block text-xs font-medium text-[#161618]">Board title</label>
+              <input
+                required
+                value={newBoardTitle}
+                onChange={(e) => setNewBoardTitle(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3.5 py-2 text-sm outline-none focus:border-[#D94E28] focus:bg-white"
+              />
+            </div>
+
+            <div className="mt-4">
+              <label className="block text-xs font-medium text-[#161618]">Template</label>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {BOARD_TEMPLATES.map((tpl) => (
+                  <button
+                    type="button"
+                    key={tpl.id}
+                    onClick={() => setSelectedTemplate(tpl.id)}
+                    className={`rounded-xl border p-3 text-left transition ${
+                      selectedTemplate === tpl.id
+                        ? 'border-[#D94E28] bg-[#D94E28]/5'
+                        : 'border-[#E2DFD7] hover:bg-[#F6F4EF]'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-[#161618]">{tpl.name}</div>
+                    <div className="mt-0.5 text-[11px] text-[#65635D]">{tpl.description}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowTemplateModal(false)}
+                className="rounded-xl px-4 py-2 text-xs font-medium text-[#65635D] hover:bg-[#EFECE4]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#D94E28] px-4 py-2 text-xs font-semibold text-white hover:bg-[#BF411E]"
+              >
+                Launch Studio
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

@@ -20,6 +20,7 @@ interface WhiteboardCanvasProps {
   onZoomChange: (z: number) => void;
   pan: { x: number; y: number };
   onPanChange: (p: { x: number; y: number }) => void;
+  canvasElementRef?: React.MutableRefObject<HTMLCanvasElement | null>;
 }
 
 const DEFAULT_COLORS: Record<ObjectType, string> = {
@@ -74,6 +75,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   onZoomChange,
   pan,
   onPanChange,
+  canvasElementRef,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -161,6 +163,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   // Main 2D Canvas render loop
   useEffect(() => {
     const canvas = canvasRef.current;
+    if (canvasElementRef) canvasElementRef.current = canvas;
     const container = containerRef.current;
     if (!canvas || !container) return;
 

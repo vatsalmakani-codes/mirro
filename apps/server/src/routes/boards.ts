@@ -13,6 +13,11 @@ import {
 import { pool } from '../db/index.js';
 import { authenticate, getBoardRole } from '../auth/middleware.js';
 import { roomManager } from '../yjs/roomManager.js';
+import {
+  createObjectSchema,
+  patchObjectSchema,
+  uuidSchema,
+} from '../validation/schemas.js';
 
 const VALID_TYPES = new Set<ObjectType>([
   'sticky',
@@ -47,17 +52,22 @@ export async function boardRoutes(app: FastifyInstance): Promise<void> {
     '/api/boards/:boardId/objects',
     { preHandler: [authenticate] },
     async (request, reply) => {
-      const { boardId } = request.params;
+      const parsedBoard = uuidSchema.safeParse(request.params.boardId);
+      if (!parsedBoard.success) {
+        return reply.code(400).send({ error: 'Invalid board ID' });
+      }
+      const boardId = parsedBoard.data;
       const role = await getBoardRole(boardId, request.user.id);
       if (!canEdit(role)) {
         return reply.code(403).send({ error: 'Forbidden: editor role required' });
       }
 
-      const body = request.body ?? {};
-      const type = body.type ?? 'sticky';
-      if (!VALID_TYPES.has(type)) {
-        return reply.code(400).send({ error: 'Invalid object type' });
+      const parsedBody = createObjectSchema.safeParse(request.body ?? {});
+      if (!parsedBody.success) {
+        return reply.code(400).send({ error: parsedBody.error.issues[0]?.message || 'Invalid object' });
       }
+      const body = parsedBody.data;
+      const type = body.type;
 
       const room = await roomManager.getOrCreateRoom(boardId);
       const id = body.id || crypto.randomUUID();

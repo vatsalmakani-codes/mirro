@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts","./src/components/WhiteboardCanvas.tsx","./src/yjs/useBoardSync.ts"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts","./src/__tests__/templatesAndExport.test.ts","./src/components/CommentsPanel.tsx","./src/components/Minimap.tsx","./src/components/WhiteboardCanvas.tsx","./src/utils/exportBoard.ts","./src/utils/templates.ts","./src/yjs/useBoardSync.ts"],"version":"5.9.3"}
