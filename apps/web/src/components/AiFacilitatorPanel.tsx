@@ -1,0 +1,199 @@
+import React, { useState } from 'react';
+import { Layers, ListChecks, Network, ShieldAlert, Sparkles, X } from 'lucide-react';
+import type { BoardRole } from '@mirro/shared';
+import { canComment, canEdit } from '@mirro/shared';
+import { apiFetch } from '../api';
+
+interface AiJobStatus {
+  id: string;
+  type: string;
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  progress: number;
+  result?: {
+    summary?: string;
+    actionItems?: string[];
+    clustersCount?: number;
+    nodeCount?: number;
+    critiques?: Array<{ comment: string }>;
+  };
+  error?: string;
+}
+
+interface AiFacilitatorPanelProps {
+  boardId: string;
+  role: BoardRole;
+  selectedIds: string[];
+  onCritiqueComplete: () => void;
+  onClose: () => void;
+}
+
+export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
+  boardId,
+  role,
+  selectedIds,
+  onCritiqueComplete,
+  onClose,
+}) => {
+  const [diagramPrompt, setDiagramPrompt] = useState('Draw the architecture of a URL shortener');
+  const [job, setJob] = useState<AiJobStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const runJob = async (type: 'cluster' | 'diagram' | 'summary' | 'critique') => {
+    setError(null);
+    try {
+      const res = await apiFetch<{ jobId: string; status: 'queued'; progress: number }>(
+        `/api/boards/${boardId}/ai/jobs`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            type,
+            selectedIds,
+            prompt: type === 'diagram' ? diagramPrompt : undefined,
+          }),
+        }
+      );
+
+      setJob({ id: res.jobId, type, status: 'queued', progress: 0 });
+
+      const poll = async () => {
+        const statusRes = await apiFetch<{ job: AiJobStatus }>(
+          `/api/boards/${boardId}/ai/jobs/${res.jobId}`
+        );
+        setJob(statusRes.job);
+        if (statusRes.job.status === 'queued' || statusRes.job.status === 'running') {
+          window.setTimeout(() => void poll(), 500);
+        } else if (statusRes.job.status === 'completed' && type === 'critique') {
+          onCritiqueComplete();
+        }
+      };
+      window.setTimeout(() => void poll(), 400);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const busy = job?.status === 'queued' || job?.status === 'running';
+
+  return (
+    <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-84 flex-col rounded-2xl p-4">
+      <div className="flex items-center justify-between border-b border-[#E2DFD7] pb-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-[#D94E28]" />
+          <h3 className="text-sm font-semibold text-[#161618]">AI Facilitator</h3>
+        </div>
+        <button
+          onClick={onClose}
+          className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4] hover:text-[#161618]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="mt-3 flex-1 space-y-3 overflow-y-auto pr-1 text-xs">
+        {/* Cluster Stickies */}
+        <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
+          <div className="flex items-center gap-2 font-semibold text-[#161618]">
+            <Layers className="h-3.5 w-3.5 text-[#D94E28]" />
+            Cluster Sticky Notes
+          </div>
+          <p className="mt-1 text-[11px] text-[#65635D]">
+            {selectedIds.length > 0
+              ? `Organize ${selectedIds.length} selected items into labelled theme frames.`
+              : 'Organize all sticky notes on the board into labelled theme frames.'}
+          </p>
+          <button
+            disabled={busy || !canEdit(role)}
+            onClick={() => void runJob('cluster')}
+            className="mt-2.5 w-full rounded-lg bg-[#161618] py-1.5 font-medium text-white hover:opacity-90 disabled:opacity-40"
+          >
+            Cluster into Themes
+          </button>
+        </div>
+
+        {/* Text to Diagram */}
+        <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
+          <div className="flex items-center gap-2 font-semibold text-[#161618]">
+            <Network className="h-3.5 w-3.5 text-[#D94E28]" />
+            Text to Diagram
+          </div>
+          <textarea
+            rows={2}
+            value={diagramPrompt}
+            onChange={(e) => setDiagramPrompt(e.target.value)}
+            className="mt-2 w-full resize-none rounded-lg border border-[#E2DFD7] bg-[#F6F4EF] p-2 text-xs outline-none focus:border-[#D94E28] focus:bg-white"
+          />
+          <button
+            disabled={busy || !canEdit(role) || !diagramPrompt.trim()}
+            onClick={() => void runJob('diagram')}
+            className="mt-2 w-full rounded-lg bg-[#D94E28] py-1.5 font-semibold text-white hover:bg-[#BF411E] disabled:opacity-40"
+          >
+            Generate Editable Diagram
+          </button>
+        </div>
+
+        {/* Board Summary */}
+        <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
+          <div className="flex items-center gap-2 font-semibold text-[#161618]">
+            <ListChecks className="h-3.5 w-3.5 text-[#1F6E58]" />
+            Summarize Board
+          </div>
+          <p className="mt-1 text-[11px] text-[#65635D]">
+            Extract key takeaways and action items as an undoable board note.
+          </p>
+          <button
+            disabled={busy || !canEdit(role)}
+            onClick={() => void runJob('summary')}
+            className="mt-2.5 w-full rounded-lg border border-[#E2DFD7] bg-[#F6F4EF] py-1.5 font-medium text-[#161618] hover:bg-[#EFECE4] disabled:opacity-40"
+          >
+            Summarize & Extract Actions
+          </button>
+        </div>
+
+        {/* Bonus: Critique System Design */}
+        <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
+          <div className="flex items-center gap-2 font-semibold text-[#161618]">
+            <ShieldAlert className="h-3.5 w-3.5 text-[#D94E28]" />
+            Critique System Design
+          </div>
+          <p className="mt-1 text-[11px] text-[#65635D]">
+            Review architecture nodes for bottlenecks and post critique comments.
+          </p>
+          <button
+            disabled={busy || !canComment(role)}
+            onClick={() => void runJob('critique')}
+            className="mt-2.5 w-full rounded-lg border border-[#E2DFD7] bg-[#F6F4EF] py-1.5 font-medium text-[#161618] hover:bg-[#EFECE4] disabled:opacity-40"
+          >
+            Leave Architecture Critique
+          </button>
+        </div>
+
+        {/* Progress & Result */}
+        {job && (
+          <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
+            <div className="flex items-center justify-between font-medium text-[#161618]">
+              <span className="capitalize">{job.type} · {job.status}</span>
+              <span className="font-mono-tech">{job.progress}%</span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2DFD7]">
+              <div
+                className="h-full bg-[#D94E28] transition-all duration-300"
+                style={{ width: `${job.progress}%` }}
+              />
+            </div>
+            {job.status === 'completed' && job.result?.summary && (
+              <div className="mt-2.5 space-y-1 text-[11px] text-[#161618]">
+                <p className="font-semibold">Summary</p>
+                <p className="text-[#65635D]">{job.result.summary}</p>
+              </div>
+            )}
+            {job.status === 'failed' && (
+              <p className="mt-2 text-[11px] text-rose-700">{job.error || 'Job failed'}</p>
+            )}
+          </div>
+        )}
+
+        {error && <p className="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">{error}</p>}
+      </div>
+    </aside>
+  );
+};

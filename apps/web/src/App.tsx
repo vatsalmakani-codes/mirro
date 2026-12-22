@@ -9,11 +9,13 @@ import {
   History,
   LogOut,
   MessageSquare,
+  Mic,
   MousePointer2,
   Plus,
   Redo2,
   Search,
   Share2,
+  Sparkles,
   Square,
   StickyNote,
   Type,
@@ -29,6 +31,7 @@ import { apiFetch, getToken, setToken } from './api';
 import { WhiteboardCanvas, type ToolType } from './components/WhiteboardCanvas';
 import { Minimap } from './components/Minimap';
 import { CommentsPanel, type BoardComment } from './components/CommentsPanel';
+import { AiFacilitatorPanel } from './components/AiFacilitatorPanel';
 import { useBoardSync } from './yjs/useBoardSync';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
 import { downloadPng, downloadSvg, exportPdf } from './utils/exportBoard';
@@ -90,6 +93,8 @@ function BoardView({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [showHistory, setShowHistory] = useState(false);
   const [showComments, setShowComments] = useState(false);
+  const [showAi, setShowAi] = useState(false);
+  const [listening, setListening] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [versions, setVersions] = useState<SnapshotVersion[]>([]);
   const [comments, setComments] = useState<BoardComment[]>([]);
@@ -261,8 +266,23 @@ function BoardView({
 
           <button
             onClick={() => {
+              setShowAi((v) => !v);
+              setShowComments(false);
+              setShowHistory(false);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+              showAi ? 'bg-[#D94E28] text-white' : 'text-[#161618] hover:bg-[#EFECE4]'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">AI</span>
+          </button>
+
+          <button
+            onClick={() => {
               setShowComments((v) => !v);
               setShowHistory(false);
+              setShowAi(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
               showComments ? 'bg-[#161618] text-white' : 'text-[#161618] hover:bg-[#EFECE4]'
@@ -277,6 +297,7 @@ function BoardView({
               const next = !showHistory;
               setShowHistory(next);
               setShowComments(false);
+              setShowAi(false);
               if (next) void loadHistory();
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
@@ -430,8 +451,87 @@ function BoardView({
           >
             <Redo2 className="h-4 w-4" />
           </button>
+          <div className="mx-1 h-5 w-px bg-[#E2DFD7]" />
+          <button
+            disabled={!canEdit(role)}
+            title="Voice to Sticky Note"
+            onClick={() => {
+              const SpeechRec =
+                (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown }).SpeechRecognition ||
+                (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+              if (!SpeechRec) {
+                const spoken = window.prompt('Voice fallback — dictate sticky note text:');
+                if (spoken?.trim()) {
+                  upsertObject({
+                    id: crypto.randomUUID(),
+                    type: 'sticky',
+                    x: (window.innerWidth / 2 - pan.x) / zoom - 90,
+                    y: (window.innerHeight / 2 - pan.y) / zoom - 70,
+                    w: 180,
+                    h: 140,
+                    text: spoken.trim(),
+                    color: '#FEF08A',
+                  });
+                }
+                return;
+              }
+              const rec = new SpeechRec() as {
+                lang: string;
+                onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+                onerror: () => void;
+                onend: () => void;
+                start: () => void;
+              };
+              rec.lang = 'en-US';
+              setListening(true);
+              rec.onresult = (ev) => {
+                const transcript = ev.results[0]?.[0]?.transcript?.trim();
+                if (transcript) {
+                  upsertObject({
+                    id: crypto.randomUUID(),
+                    type: 'sticky',
+                    x: (window.innerWidth / 2 - pan.x) / zoom - 90,
+                    y: (window.innerHeight / 2 - pan.y) / zoom - 70,
+                    w: 180,
+                    h: 140,
+                    text: transcript,
+                    color: '#FEF08A',
+                  });
+                }
+              };
+              rec.onerror = () => setListening(false);
+              rec.onend = () => setListening(false);
+              rec.start();
+            }}
+            className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
+              listening
+                ? 'bg-[#D94E28] text-white animate-pulse'
+                : 'text-[#161618] hover:bg-[#EFECE4] disabled:text-[#C8C5BC]'
+            }`}
+          >
+            <Mic className="h-4 w-4" />
+          </button>
         </nav>
       </div>
+
+      {/* AI Facilitator Sidebar */}
+      {showAi && (
+        <AiFacilitatorPanel
+          boardId={boardId}
+          role={role}
+          selectedIds={selectedIds}
+          onCritiqueComplete={() => {
+            apiFetch<{ comments: BoardComment[] }>(`/api/boards/${boardId}/comments`)
+              .then((res) => {
+                setComments(res.comments);
+                setShowAi(false);
+                setShowComments(true);
+              })
+              .catch(console.error);
+          }}
+          onClose={() => setShowAi(false)}
+        />
+      )}
 
       {/* Comments Sidebar */}
       {showComments && (
