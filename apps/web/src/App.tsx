@@ -6,8 +6,10 @@ import {
   Download,
   Frame,
   Hand,
+  HelpCircle,
   History,
   LogOut,
+  Maximize2,
   MessageSquare,
   Mic,
   MousePointer2,
@@ -32,6 +34,7 @@ import { WhiteboardCanvas, type ToolType } from './components/WhiteboardCanvas';
 import { Minimap } from './components/Minimap';
 import { CommentsPanel, type BoardComment } from './components/CommentsPanel';
 import { AiFacilitatorPanel } from './components/AiFacilitatorPanel';
+import { HelpTutorialModal } from './components/HelpTutorialModal';
 import { useBoardSync } from './yjs/useBoardSync';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
 import { downloadPng, downloadSvg, exportPdf } from './utils/exportBoard';
@@ -94,6 +97,7 @@ function BoardView({
   const [showHistory, setShowHistory] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [showAi, setShowAi] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [listening, setListening] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [versions, setVersions] = useState<SnapshotVersion[]>([]);
@@ -142,7 +146,7 @@ function BoardView({
     }
   }, [initialTemplate, role, status, upsertObject]);
 
-  // Keyboard shortcuts for tools
+  // Keyboard shortcuts for tools, duplicate (Ctrl/Cmd+D), and Escape
   useEffect(() => {
     const map: Record<string, ToolType> = {
       v: 'select',
@@ -155,20 +159,40 @@ function BoardView({
       f: 'frame',
     };
     const onKey = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.metaKey ||
-        e.ctrlKey
-      ) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        if (!canEdit(role) || selectedIds.length === 0) return;
+        const newIds: string[] = [];
+        for (const id of selectedIds) {
+          const orig = objects.find((o) => o.id === id);
+          if (!orig || orig.type === 'connector') continue;
+          const dupId = crypto.randomUUID();
+          upsertObject({
+            ...orig,
+            id: dupId,
+            x: orig.x + 28,
+            y: orig.y + 28,
+          });
+          newIds.push(dupId);
+        }
+        if (newIds.length > 0) setSelectedIds(newIds);
+        return;
+      }
+      if (e.key === 'Escape') {
+        setSelectedIds([]);
+        setShowHelp(false);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey) return;
       const tool = map[e.key.toLowerCase()];
       if (tool) setActiveTool(tool);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [role, selectedIds, objects, upsertObject]);
 
   const loadHistory = async () => {
     const res = await apiFetch<{ versions: SnapshotVersion[] }>(`/api/boards/${boardId}/history`);
@@ -348,6 +372,15 @@ function BoardView({
               </div>
             )}
           </div>
+
+          <button
+            onClick={() => setShowHelp(true)}
+            title="Guided Tour, FAQ & Shortcuts"
+            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-[#D94E28]" />
+            <span className="hidden sm:inline">Help</span>
+          </button>
 
           {canAdmin(role) && (
             <div className="flex items-center gap-1 pl-1 border-l border-[#E2DFD7]">
@@ -602,8 +635,38 @@ function BoardView({
         />
       </div>
 
-      {/* Bottom-Right Zoom Controls */}
+      {/* Bottom-Right Zoom & Fit Controls */}
       <div className="studio-panel absolute bottom-4 right-3 z-20 flex items-center gap-1 rounded-xl p-1">
+        <button
+          title="Fit all objects to screen"
+          onClick={() => {
+            const nonConn = objects.filter((o) => o.type !== 'connector');
+            if (nonConn.length === 0) {
+              setZoom(1);
+              setPan({ x: 0, y: 0 });
+              return;
+            }
+            const minX = Math.min(...nonConn.map((o) => o.x));
+            const minY = Math.min(...nonConn.map((o) => o.y));
+            const maxX = Math.max(...nonConn.map((o) => o.x + o.w));
+            const maxY = Math.max(...nonConn.map((o) => o.y + o.h));
+            const bw = Math.max(1, maxX - minX);
+            const bh = Math.max(1, maxY - minY);
+            const nextZoom = Math.min(
+              1.5,
+              Math.max(0.2, Math.min((window.innerWidth - 160) / bw, (window.innerHeight - 160) / bh))
+            );
+            setZoom(nextZoom);
+            setPan({
+              x: window.innerWidth / 2 - ((minX + maxX) / 2) * nextZoom,
+              y: window.innerHeight / 2 - ((minY + maxY) / 2) * nextZoom,
+            });
+          }}
+          className="rounded-lg p-1.5 text-[#161618] hover:bg-[#EFECE4]"
+        >
+          <Maximize2 className="h-4 w-4" />
+        </button>
+        <div className="h-4 w-px bg-[#E2DFD7]" />
         <button
           onClick={() => setZoom((z) => Math.max(0.15, z * 0.85))}
           className="rounded-lg p-1.5 text-[#161618] hover:bg-[#EFECE4]"
@@ -626,6 +689,8 @@ function BoardView({
           <ZoomIn className="h-4 w-4" />
         </button>
       </div>
+
+      {showHelp && <HelpTutorialModal onClose={() => setShowHelp(false)} />}
 
       <WhiteboardCanvas
         objects={objects}

@@ -62,6 +62,26 @@ export async function buildApp() {
     Params: { boardId: string };
     Querystring: { token?: string };
   }>('/ws/boards/:boardId', { websocket: true }, async (socket, request) => {
+    // Buffer frames arriving while async auth/room loading completes
+    const pendingMessages: Uint8Array[] = [];
+    let readyRoom: Awaited<ReturnType<typeof roomManager.getOrCreateRoom>> | null = null;
+
+    const toBytes = (raw: Buffer | ArrayBuffer | Buffer[]) =>
+      raw instanceof Buffer
+        ? new Uint8Array(raw)
+        : Array.isArray(raw)
+          ? new Uint8Array(Buffer.concat(raw))
+          : new Uint8Array(raw);
+
+    socket.on('message', (raw: Buffer | ArrayBuffer | Buffer[]) => {
+      const data = toBytes(raw);
+      if (readyRoom) {
+        readyRoom.handleMessage(socket, data);
+      } else {
+        pendingMessages.push(data);
+      }
+    });
+
     const parsedId = uuidSchema.safeParse(request.params.boardId);
     if (!parsedId.success) {
       socket.close(4000, 'Invalid board ID');
@@ -93,17 +113,15 @@ export async function buildApp() {
     }
 
     const room = await roomManager.getOrCreateRoom(boardId);
-    room.addClient(socket, user.id, user.name, role);
+    if (socket.readyState !== 1) return;
 
-    socket.on('message', (raw: Buffer | ArrayBuffer | Buffer[]) => {
-      const data =
-        raw instanceof Buffer
-          ? new Uint8Array(raw)
-          : Array.isArray(raw)
-            ? new Uint8Array(Buffer.concat(raw))
-            : new Uint8Array(raw);
-      room.handleMessage(socket, data);
-    });
+    room.addClient(socket, user.id, user.name, role);
+    readyRoom = room;
+
+    for (const msg of pendingMessages) {
+      room.handleMessage(socket, msg);
+    }
+    pendingMessages.length = 0;
 
     socket.on('close', () => {
       room.removeClient(socket);
