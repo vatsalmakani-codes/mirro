@@ -1,0 +1,106 @@
+import 'dotenv/config';
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import jwt from '@fastify/jwt';
+import websocket from '@fastify/websocket';
+import { canView } from '@mirro/shared';
+import { runMigrations } from './db/index.js';
+import { getBoardRole, type AuthUser } from './auth/middleware.js';
+import { roomManager } from './yjs/roomManager.js';
+import { authRoutes } from './routes/auth.js';
+import { workspaceRoutes } from './routes/workspaces.js';
+import { boardRoutes } from './routes/boards.js';
+import { evalRoutes } from './routes/eval.js';
+
+const PORT = Number(process.env.PORT ?? 4000);
+const JWT_SECRET = process.env.JWT_SECRET ?? 'dev_mirro_secret_change_in_prod';
+
+export async function buildApp() {
+  const app = Fastify({ logger: true });
+
+  await app.register(cors, {
+    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true,
+    credentials: true,
+  });
+
+  await app.register(jwt, {
+    secret: JWT_SECRET,
+  });
+
+  await app.register(websocket);
+
+  app.get('/health', async () => ({ ok: true, instanceId: roomManager.instanceId }));
+
+  await app.register(authRoutes);
+  await app.register(workspaceRoutes);
+  await app.register(boardRoutes);
+  await app.register(evalRoutes);
+
+  // Yjs WebSocket sync endpoint
+  app.get<{
+    Params: { boardId: string };
+    Querystring: { token?: string };
+  }>('/ws/boards/:boardId', { websocket: true }, async (socket, request) => {
+    const { boardId } = request.params;
+    const token =
+      request.query.token ||
+      request.headers.authorization?.replace(/^Bearer\s+/i, '');
+
+    if (!token) {
+      socket.close(4001, 'Missing auth token');
+      return;
+    }
+
+    let user: AuthUser;
+    try {
+      user = app.jwt.verify<AuthUser>(token);
+    } catch {
+      socket.close(4001, 'Invalid auth token');
+      return;
+    }
+
+    const role = await getBoardRole(boardId, user.id);
+    if (!canView(role) || !role) {
+      socket.close(4003, 'Forbidden');
+      return;
+    }
+
+    const room = await roomManager.getOrCreateRoom(boardId);
+    room.addClient(socket, user.id, user.name, role);
+
+    socket.on('message', (raw: Buffer | ArrayBuffer | Buffer[]) => {
+      const data =
+        raw instanceof Buffer
+          ? new Uint8Array(raw)
+          : Array.isArray(raw)
+            ? new Uint8Array(Buffer.concat(raw))
+            : new Uint8Array(raw);
+      room.handleMessage(socket, data);
+    });
+
+    socket.on('close', () => {
+      room.removeClient(socket);
+    });
+
+    socket.on('error', () => {
+      room.removeClient(socket);
+    });
+  });
+
+  return app;
+}
+
+async function start() {
+  await runMigrations();
+  await roomManager.initRedis(process.env.REDIS_URL ?? 'redis://localhost:6379');
+  const app = await buildApp();
+  await app.listen({ port: PORT, host: '0.0.0.0' });
+  console.log(`Mirro server listening on http://0.0.0.0:${PORT}`);
+}
+
+if (process.env.NODE_ENV !== 'test') {
+  start().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
