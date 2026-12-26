@@ -32,3 +32,19 @@ pnpm dev
 pnpm -r build
 pnpm -r test
 ```
+
+## Production Deployment
+
+1. **Database & Redis** (Railway / Render / Neon + Upstash):
+   - Provision PostgreSQL 16 and Redis 7.
+2. **Backend Services** (Railway / Render):
+   - Deploy `apps/server` using `Dockerfile.server` with env vars:
+     - `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `CORS_ORIGIN=https://<your-vercel-app>.vercel.app`, `ENABLE_EVAL_HOOKS=true`
+   - Deploy `apps/worker` using `Dockerfile.worker` with env vars:
+     - `DATABASE_URL`, `REDIS_URL`, `SERVER_URL=https://<your-server-url>`, `INTERNAL_AI_SECRET=<same-as-JWT_SECRET>`, `GEMINI_API_KEY=<your-key>`
+3. **Frontend** (Vercel):
+   - Set Root Directory to `apps/web`
+   - Build Command: `cd ../.. && pnpm --filter @mirro/shared build && pnpm --filter @mirro/web build`
+   - Output Directory: `dist`
+   - Env vars: `VITE_API_URL=https://<your-server-url>`, `VITE_WS_URL=wss://<your-server-url>`
+

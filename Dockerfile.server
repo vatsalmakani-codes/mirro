@@ -1,0 +1,15 @@
+FROM node:22-alpine AS base
+RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
+WORKDIR /app
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
+COPY packages/shared/package.json ./packages/shared/
+COPY apps/server/package.json ./apps/server/
+RUN pnpm install --frozen-lockfile --filter @mirro/shared --filter @mirro/server
+
+COPY packages/shared ./packages/shared
+COPY apps/server ./apps/server
+RUN pnpm --filter @mirro/shared build && pnpm --filter @mirro/server build
+
+EXPOSE 4000
+CMD ["node", "apps/server/dist/index.js"]

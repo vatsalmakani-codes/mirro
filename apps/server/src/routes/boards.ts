@@ -33,7 +33,11 @@ export async function boardRoutes(app: FastifyInstance): Promise<void> {
     '/api/boards/:boardId/objects',
     { preHandler: [authenticate] },
     async (request, reply) => {
-      const { boardId } = request.params;
+      const parsedBoard = uuidSchema.safeParse(request.params.boardId);
+      if (!parsedBoard.success) {
+        return reply.code(400).send({ error: 'Invalid board ID' });
+      }
+      const boardId = parsedBoard.data;
       const role = await getBoardRole(boardId, request.user.id);
       if (!canView(role)) {
         return reply.code(403).send({ error: 'Forbidden' });
@@ -106,10 +110,20 @@ export async function boardRoutes(app: FastifyInstance): Promise<void> {
     '/api/boards/:boardId/objects/:objectId',
     { preHandler: [authenticate] },
     async (request, reply) => {
-      const { boardId, objectId } = request.params;
+      const parsedBoard = uuidSchema.safeParse(request.params.boardId);
+      if (!parsedBoard.success) {
+        return reply.code(400).send({ error: 'Invalid board ID' });
+      }
+      const boardId = parsedBoard.data;
+      const { objectId } = request.params;
       const role = await getBoardRole(boardId, request.user.id);
       if (!canEdit(role)) {
         return reply.code(403).send({ error: 'Forbidden: editor role required' });
+      }
+
+      const parsedBody = patchObjectSchema.safeParse(request.body ?? {});
+      if (!parsedBody.success) {
+        return reply.code(400).send({ error: parsedBody.error.issues[0]?.message || 'Invalid patch' });
       }
 
       const room = await roomManager.getOrCreateRoom(boardId);
@@ -119,10 +133,9 @@ export async function boardRoutes(app: FastifyInstance): Promise<void> {
         return reply.code(404).send({ error: 'Object not found' });
       }
 
-      const body = request.body ?? {};
       room.doc.transact(() => {
         writeObjectToYMap(yObj, {
-          ...body,
+          ...parsedBody.data,
           updatedAt: Date.now(),
         });
       }, 'api');
@@ -135,7 +148,12 @@ export async function boardRoutes(app: FastifyInstance): Promise<void> {
     '/api/boards/:boardId/objects/:objectId',
     { preHandler: [authenticate] },
     async (request, reply) => {
-      const { boardId, objectId } = request.params;
+      const parsedBoard = uuidSchema.safeParse(request.params.boardId);
+      if (!parsedBoard.success) {
+        return reply.code(400).send({ error: 'Invalid board ID' });
+      }
+      const boardId = parsedBoard.data;
+      const { objectId } = request.params;
       const role = await getBoardRole(boardId, request.user.id);
       if (!canEdit(role)) {
         return reply.code(403).send({ error: 'Forbidden: editor role required' });
