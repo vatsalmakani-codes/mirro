@@ -237,44 +237,48 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       {/* Hero Section */}
-      <section className="mx-auto w-full max-w-7xl px-6 pt-12 pb-16 lg:px-10">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+      <section className="relative overflow-hidden mx-auto w-full max-w-7xl px-6 pt-14 pb-16 lg:px-10">
+        {/* Ambient atmospheric glow */}
+        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-indigo-500/15 blur-3xl animate-ambient" />
+        <div className="pointer-events-none absolute top-16 right-0 h-72 w-72 rounded-full bg-teal-400/15 blur-3xl animate-ambient" style={{ animationDelay: '3s' }} />
+
+        <div className="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6 animate-fade-up">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1 text-[11px] font-semibold text-[#475569]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/90 px-3.5 py-1.5 text-[11px] font-semibold text-[#475569] shadow-2xs backdrop-blur">
               <span className="h-2 w-2 rounded-full bg-[#0D9488] animate-pulse" />
               All-in-One Collaborative Whiteboard + UX Research Studio
             </div>
-            <h1 className="font-editorial mt-4 text-5xl leading-[1.04] tracking-tight text-[#0F172A] sm:text-6xl">
-              Think visually. Validate with real users.
+            <h1 className="font-editorial mt-5 text-5xl leading-[1.02] tracking-tight text-[#0F172A] sm:text-7xl">
+              Think visually. <span className="italic text-[#4F46E5]">Validate</span> with real users.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#475569]">
               Mindora brings together an infinite multiplayer whiteboard, an undoable AI facilitator,
               Card Sorting, Tree Testing, and personal task scheduling—built for everyone from students
               to principal UX researchers.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <button
                 onClick={() => openAuth('register')}
-                className="mindora-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm"
+                className="mindora-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold shadow-sm"
               >
                 Create Free Workspace
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
                 onClick={() => openAuth('login')}
-                className="rounded-xl border border-[#E2E8F0] bg-white px-5 py-3 text-sm font-semibold text-[#0F172A] transition hover:bg-[#F1F5F9]"
+                className="rounded-xl border border-[#E2E8F0] bg-white px-6 py-3.5 text-sm font-semibold text-[#0F172A] transition hover:bg-[#F1F5F9]"
               >
                 Sign in to Studio
               </button>
             </div>
-            <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-medium text-[#475569]">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 border border-[#E2E8F0]">
+            <div className="mt-7 flex flex-wrap items-center gap-3 text-xs font-medium text-[#475569]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 border border-[#E2E8F0]">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488]" /> 10+ Live Editors
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 border border-[#E2E8F0]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 border border-[#E2E8F0]">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488]" /> Offline Auto-Merge
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 border border-[#E2E8F0]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 border border-[#E2E8F0]">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488]" /> 100% Free Forever
               </span>
             </div>
