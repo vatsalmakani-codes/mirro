@@ -82,13 +82,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-2xl border border-[#E2DFD7] bg-white p-6 shadow-xl animate-fade-up max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#E2DFD7] pb-3">
-          <h2 className="font-editorial text-2xl text-[#161618]">Profile &amp; Settings</h2>
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl animate-fade-up max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+          <h2 className="font-editorial text-2xl text-[#0F172A]">Profile &amp; Settings</h2>
           <button
             onClick={onClose}
             aria-label="Close profile"
-            className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4]"
+            className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -96,53 +96,53 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
         <form onSubmit={handleSaveProfile} className="mt-4 space-y-3 text-xs">
           <div>
-            <label className="block font-semibold text-[#161618]">Full name</label>
+            <label className="block font-semibold text-[#0F172A]">Full name</label>
             <input
               autoFocus
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2 outline-none focus:border-[#D94E28]"
+              className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 outline-none focus:border-[#4F46E5]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block font-semibold text-[#161618]">Role</label>
+              <label className="block font-semibold text-[#0F172A]">Role</label>
               <input
                 value={roleTitle}
                 onChange={(e) => setRoleTitle(e.target.value)}
                 placeholder="UX Researcher"
-                className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2 outline-none focus:border-[#D94E28]"
+                className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 outline-none focus:border-[#4F46E5]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-[#161618]">Organization</label>
+              <label className="block font-semibold text-[#0F172A]">Organization</label>
               <input
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
                 placeholder="Design Lab"
-                className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2 outline-none focus:border-[#D94E28]"
+                className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 outline-none focus:border-[#4F46E5]"
               />
             </div>
           </div>
           <div>
-            <label className="block font-semibold text-[#161618]">Bio</label>
+            <label className="block font-semibold text-[#0F172A]">Bio</label>
             <textarea
               rows={2}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Tell your team what you focus on..."
-              className="mt-1 w-full resize-none rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-2.5 outline-none focus:border-[#D94E28]"
+              className="mt-1 w-full resize-none rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 outline-none focus:border-[#4F46E5]"
             />
           </div>
-          <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2 text-[11px] text-[#65635D]">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px] text-[#475569]">
             {user.email} · {workspaceCount} workspace(s) · {boardCount} board(s)
           </div>
           {error && <p className="rounded-lg bg-rose-50 p-2 text-rose-700">{error}</p>}
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-xl bg-[#D94E28] py-2 font-semibold text-white hover:bg-[#BF411E] disabled:opacity-50"
+            className="w-full rounded-xl bg-[#4F46E5] py-2 font-semibold text-white hover:bg-[#4338CA] disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Profile'}
           </button>
@@ -150,16 +150,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
         <form
           onSubmit={handleChangePassword}
-          className="mt-5 space-y-2.5 border-t border-[#E2DFD7] pt-4 text-xs"
+          className="mt-5 space-y-2.5 border-t border-[#E2E8F0] pt-4 text-xs"
         >
-          <div className="font-semibold text-[#161618]">Change Password</div>
+          <div className="font-semibold text-[#0F172A]">Change Password</div>
           <input
             type="password"
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Current password"
-            className="w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2 outline-none"
+            className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 outline-none"
           />
           <input
             type="password"
@@ -168,12 +168,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="New password (min 8 chars)"
-            className="w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2 outline-none"
+            className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 outline-none"
           />
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-xl border border-[#E2DFD7] py-2 font-semibold text-[#161618] hover:bg-[#EFECE4]"
+            className="w-full rounded-xl border border-[#E2E8F0] py-2 font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
           >
             Update Password
           </button>

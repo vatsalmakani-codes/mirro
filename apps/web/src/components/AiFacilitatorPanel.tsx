@@ -76,14 +76,14 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
 
   return (
     <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-84 flex-col rounded-2xl p-4">
-      <div className="flex items-center justify-between border-b border-[#E2DFD7] pb-3">
+      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#D94E28]" />
-          <h3 className="text-sm font-semibold text-[#161618]">AI Facilitator</h3>
+          <Sparkles className="h-4 w-4 text-[#4F46E5]" />
+          <h3 className="text-sm font-semibold text-[#0F172A]">AI Facilitator</h3>
         </div>
         <button
           onClick={onClose}
-          className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4] hover:text-[#161618]"
+          className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -91,12 +91,12 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
 
       <div className="mt-3 flex-1 space-y-3 overflow-y-auto pr-1 text-xs">
         {/* Cluster Stickies */}
-        <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
-          <div className="flex items-center gap-2 font-semibold text-[#161618]">
-            <Layers className="h-3.5 w-3.5 text-[#D94E28]" />
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
+          <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
+            <Layers className="h-3.5 w-3.5 text-[#4F46E5]" />
             Cluster Sticky Notes
           </div>
-          <p className="mt-1 text-[11px] text-[#65635D]">
+          <p className="mt-1 text-[11px] text-[#475569]">
             {selectedIds.length > 0
               ? `Organize ${selectedIds.length} selected items into labelled theme frames.`
               : 'Organize all sticky notes on the board into labelled theme frames.'}
@@ -104,64 +104,64 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
           <button
             disabled={busy || !canEdit(role)}
             onClick={() => void runJob('cluster')}
-            className="mt-2.5 w-full rounded-lg bg-[#161618] py-1.5 font-medium text-white hover:opacity-90 disabled:opacity-40"
+            className="mt-2.5 w-full rounded-lg bg-[#0F172A] py-1.5 font-medium text-white hover:opacity-90 disabled:opacity-40"
           >
             Cluster into Themes
           </button>
         </div>
 
         {/* Text to Diagram */}
-        <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
-          <div className="flex items-center gap-2 font-semibold text-[#161618]">
-            <Network className="h-3.5 w-3.5 text-[#D94E28]" />
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
+          <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
+            <Network className="h-3.5 w-3.5 text-[#4F46E5]" />
             Text to Diagram
           </div>
           <textarea
             rows={2}
             value={diagramPrompt}
             onChange={(e) => setDiagramPrompt(e.target.value)}
-            className="mt-2 w-full resize-none rounded-lg border border-[#E2DFD7] bg-[#F6F4EF] p-2 text-xs outline-none focus:border-[#D94E28] focus:bg-white"
+            className="mt-2 w-full resize-none rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-xs outline-none focus:border-[#4F46E5] focus:bg-white"
           />
           <button
             disabled={busy || !canEdit(role) || !diagramPrompt.trim()}
             onClick={() => void runJob('diagram')}
-            className="mt-2 w-full rounded-lg bg-[#D94E28] py-1.5 font-semibold text-white hover:bg-[#BF411E] disabled:opacity-40"
+            className="mt-2 w-full rounded-lg bg-[#4F46E5] py-1.5 font-semibold text-white hover:bg-[#4338CA] disabled:opacity-40"
           >
             Generate Editable Diagram
           </button>
         </div>
 
         {/* Board Summary */}
-        <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
-          <div className="flex items-center gap-2 font-semibold text-[#161618]">
-            <ListChecks className="h-3.5 w-3.5 text-[#1F6E58]" />
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
+          <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
+            <ListChecks className="h-3.5 w-3.5 text-[#0D9488]" />
             Summarize Board
           </div>
-          <p className="mt-1 text-[11px] text-[#65635D]">
+          <p className="mt-1 text-[11px] text-[#475569]">
             Extract key takeaways and action items as an undoable board note.
           </p>
           <button
             disabled={busy || !canEdit(role)}
             onClick={() => void runJob('summary')}
-            className="mt-2.5 w-full rounded-lg border border-[#E2DFD7] bg-[#F6F4EF] py-1.5 font-medium text-[#161618] hover:bg-[#EFECE4] disabled:opacity-40"
+            className="mt-2.5 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-1.5 font-medium text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-40"
           >
             Summarize & Extract Actions
           </button>
         </div>
 
         {/* Bonus: Critique System Design */}
-        <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
-          <div className="flex items-center gap-2 font-semibold text-[#161618]">
-            <ShieldAlert className="h-3.5 w-3.5 text-[#D94E28]" />
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
+          <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
+            <ShieldAlert className="h-3.5 w-3.5 text-[#4F46E5]" />
             Critique System Design
           </div>
-          <p className="mt-1 text-[11px] text-[#65635D]">
+          <p className="mt-1 text-[11px] text-[#475569]">
             Review architecture nodes for bottlenecks and post critique comments.
           </p>
           <button
             disabled={busy || !canComment(role)}
             onClick={() => void runJob('critique')}
-            className="mt-2.5 w-full rounded-lg border border-[#E2DFD7] bg-[#F6F4EF] py-1.5 font-medium text-[#161618] hover:bg-[#EFECE4] disabled:opacity-40"
+            className="mt-2.5 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-1.5 font-medium text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-40"
           >
             Leave Architecture Critique
           </button>
@@ -169,8 +169,8 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
 
         {/* Progress & Result */}
         {job && (
-          <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
-            <div className="flex items-center justify-between font-medium text-[#161618]">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+            <div className="flex items-center justify-between font-medium text-[#0F172A]">
               <span className="capitalize">{job.type} · {job.status}</span>
               <div className="flex items-center gap-2">
                 <span className="font-mono-tech">{job.progress}%</span>
@@ -191,16 +191,16 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
                 )}
               </div>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2DFD7]">
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
               <div
-                className="h-full bg-[#D94E28] transition-all duration-300"
+                className="h-full bg-[#4F46E5] transition-all duration-300"
                 style={{ width: `${job.progress}%` }}
               />
             </div>
             {job.status === 'completed' && job.result?.summary && (
-              <div className="mt-2.5 space-y-1 text-[11px] text-[#161618]">
+              <div className="mt-2.5 space-y-1 text-[11px] text-[#0F172A]">
                 <p className="font-semibold">Summary</p>
-                <p className="text-[#65635D]">{job.result.summary}</p>
+                <p className="text-[#475569]">{job.result.summary}</p>
               </div>
             )}
             {job.status === 'failed' && (

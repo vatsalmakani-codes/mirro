@@ -106,8 +106,8 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F4EF] p-6">
-        <div className="rounded-2xl border border-[#E2DFD7] bg-white p-8 text-center text-sm text-rose-600">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-6">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-rose-600">
           {error}
         </div>
       </div>
@@ -116,7 +116,7 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
 
   if (!study) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F4EF] text-sm text-[#65635D]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-[#475569]">
         Loading research session...
       </div>
     );
@@ -124,11 +124,11 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
 
   if (submitted) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F4EF] p-6">
-        <div className="max-w-md rounded-2xl border border-[#E2DFD7] bg-white p-8 text-center shadow-sm animate-fade-up">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-[#1F6E58]" />
-          <h1 className="font-editorial mt-3 text-3xl text-[#161618]">Thank you!</h1>
-          <p className="mt-2 text-xs text-[#65635D]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-6">
+        <div className="max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center shadow-sm animate-fade-up">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-[#0D9488]" />
+          <h1 className="font-editorial mt-3 text-3xl text-[#0F172A]">Thank you!</h1>
+          <p className="mt-2 text-xs text-[#475569]">
             Your response has been recorded for <strong>{study.title}</strong>.
           </p>
         </div>
@@ -137,16 +137,16 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F4EF] px-4 py-8">
+    <div className="min-h-screen bg-[#F8FAFC] px-4 py-8">
       <div className="mx-auto max-w-3xl space-y-5">
-        <header className="rounded-2xl border border-[#E2DFD7] bg-white p-6">
-          <div className="font-editorial text-xl text-[#D94E28]">Mindora Research</div>
-          <h1 className="mt-1 text-xl font-semibold text-[#161618]">{study.title}</h1>
-          <p className="mt-1 text-xs text-[#65635D]">
+        <header className="rounded-2xl border border-[#E2E8F0] bg-white p-6">
+          <div className="font-editorial text-xl text-[#4F46E5]">Mindora Research</div>
+          <h1 className="mt-1 text-xl font-semibold text-[#0F172A]">{study.title}</h1>
+          <p className="mt-1 text-xs text-[#475569]">
             {study.instructions || 'Complete the task below. Your responses help improve navigation.'}
           </p>
           <div className="mt-4">
-            <label className="block text-[11px] font-medium text-[#65635D]">
+            <label className="block text-[11px] font-medium text-[#475569]">
               Your name (optional)
             </label>
             <input
@@ -154,20 +154,20 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
               value={participantName}
               onChange={(e) => setParticipantName(e.target.value)}
               placeholder="Participant name"
-              className="mt-1 w-full max-w-xs rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-1.5 text-xs outline-none focus:border-[#D94E28]"
+              className="mt-1 w-full max-w-xs rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs outline-none focus:border-[#4F46E5]"
             />
           </div>
         </header>
 
         {study.type === 'card_sorting' ? (
-          <div className="space-y-4 rounded-2xl border border-[#E2DFD7] bg-white p-6">
+          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-6">
             {(study.mode === 'open' || study.mode === 'hybrid') && (
               <div className="flex gap-2">
                 <input
                   value={newCat}
                   onChange={(e) => setNewCat(e.target.value)}
                   placeholder="Create a new category..."
-                  className="flex-1 rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2 text-xs outline-none"
+                  className="flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs outline-none"
                 />
                 <button
                   type="button"
@@ -176,7 +176,7 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
                     setCategories((prev) => [...prev, newCat.trim()]);
                     setNewCat('');
                   }}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#161618] px-3.5 py-2 text-xs font-medium text-white"
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#0F172A] px-3.5 py-2 text-xs font-medium text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Category
@@ -190,16 +190,16 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
                   key={card.id}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', card.id)}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2DFD7] bg-[#F6F4EF]/60 px-4 py-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 px-4 py-3 text-xs"
                 >
-                  <span className="font-semibold text-[#161618]">{card.label}</span>
+                  <span className="font-semibold text-[#0F172A]">{card.label}</span>
                   <select
                     aria-label={`Category for ${card.label}`}
                     value={placements[card.id] ?? ''}
                     onChange={(e) =>
                       setPlacements((prev) => ({ ...prev, [card.id]: e.target.value }))
                     }
-                    className="rounded-lg border border-[#E2DFD7] bg-white px-2.5 py-1.5 text-xs"
+                    className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs"
                   >
                     <option value="">Select category...</option>
                     {categories.map((cat) => (
@@ -222,9 +222,9 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
                       const cardId = e.dataTransfer.getData('text/plain');
                       if (cardId) setPlacements((prev) => ({ ...prev, [cardId]: cat }));
                     }}
-                    className="min-h-24 rounded-xl border border-dashed border-[#E2DFD7] bg-[#F6F4EF] p-3 text-xs"
+                    className="min-h-24 rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs"
                   >
-                    <div className="font-semibold text-[#161618]">{cat}</div>
+                    <div className="font-semibold text-[#0F172A]">{cat}</div>
                     <div className="mt-2 space-y-1">
                       {study.config.cards
                         .filter((c) => placements[c.id] === cat)
@@ -241,22 +241,22 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
 
             <button
               onClick={() => void handleSubmitCardSort()}
-              className="w-full rounded-xl bg-[#D94E28] py-2.5 text-xs font-semibold text-white hover:bg-[#BF411E]"
+              className="w-full rounded-xl bg-[#4F46E5] py-2.5 text-xs font-semibold text-white hover:bg-[#4338CA]"
             >
               Submit Card Sort
             </button>
           </div>
         ) : (
-          <div className="space-y-4 rounded-2xl border border-[#E2DFD7] bg-white p-6 text-xs">
-            <div className="font-mono-tech text-[11px] text-[#D94E28]">
+          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-6 text-xs">
+            <div className="font-mono-tech text-[11px] text-[#4F46E5]">
               TASK {taskIndex + 1} OF {study.config.tasks.length}
             </div>
-            <div className="text-sm font-semibold text-[#161618]">
+            <div className="text-sm font-semibold text-[#0F172A]">
               {study.config.tasks[taskIndex]?.prompt}
             </div>
 
             <div className="flex items-center justify-between">
-              <div className="flex flex-wrap items-center gap-1 text-[11px] text-[#65635D]">
+              <div className="flex flex-wrap items-center gap-1 text-[11px] text-[#475569]">
                 {path.map((p, idx) => (
                   <React.Fragment key={p.id}>
                     {idx > 0 && <ChevronRight className="h-3 w-3" />}
@@ -270,7 +270,7 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
                     setBacktracks((b) => b + 1);
                     setPath((prev) => prev.slice(0, -1));
                   }}
-                  className="inline-flex items-center gap-1 text-[#D94E28] hover:underline"
+                  className="inline-flex items-center gap-1 text-[#4F46E5] hover:underline"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Back
@@ -283,10 +283,10 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
                 <button
                   key={child.id}
                   onClick={() => void handleSelectTreeNode(child)}
-                  className="flex w-full items-center justify-between rounded-xl border border-[#E2DFD7] bg-[#F6F4EF]/60 px-4 py-3 text-left font-medium hover:border-[#D94E28]"
+                  className="flex w-full items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 px-4 py-3 text-left font-medium hover:border-[#4F46E5]"
                 >
                   <span>{child.label}</span>
-                  <ChevronRight className="h-4 w-4 text-[#65635D]" />
+                  <ChevronRight className="h-4 w-4 text-[#475569]" />
                 </button>
               ))}
             </div>

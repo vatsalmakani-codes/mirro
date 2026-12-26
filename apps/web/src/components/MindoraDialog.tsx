@@ -43,34 +43,34 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="w-full max-w-sm rounded-2xl border border-[#E2DFD7] bg-white p-6 shadow-xl animate-fade-up">
+      <div className="w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl animate-fade-up">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             {variant === 'danger' ? (
               <AlertTriangle className="h-5 w-5 shrink-0 text-rose-600" />
             ) : (
-              <HelpCircle className="h-5 w-5 shrink-0 text-[#D94E28]" />
+              <HelpCircle className="h-5 w-5 shrink-0 text-[#4F46E5]" />
             )}
-            <h3 id="confirm-dialog-title" className="text-base font-semibold text-[#161618]">
+            <h3 id="confirm-dialog-title" className="text-base font-semibold text-[#0F172A]">
               {title}
             </h3>
           </div>
           <button
             onClick={onCancel}
             aria-label="Close dialog"
-            className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4]"
+            className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p className="mt-2.5 text-xs leading-relaxed text-[#65635D]">{description}</p>
+        <p className="mt-2.5 text-xs leading-relaxed text-[#475569]">{description}</p>
 
         <div className="mt-5 flex justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-[#E2DFD7] px-3.5 py-2 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
+            className="rounded-xl border border-[#E2E8F0] px-3.5 py-2 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
           >
             {cancelLabel}
           </button>
@@ -81,7 +81,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             className={`rounded-xl px-4 py-2 text-xs font-semibold text-white transition ${
               variant === 'danger'
                 ? 'bg-rose-600 hover:bg-rose-700'
-                : 'bg-[#D94E28] hover:bg-[#BF411E]'
+                : 'bg-[#4F46E5] hover:bg-[#4338CA]'
             }`}
           >
             {confirmLabel}
@@ -145,43 +145,43 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
           e.preventDefault();
           if (value.trim()) onConfirm(value.trim());
         }}
-        className="w-full max-w-sm rounded-2xl border border-[#E2DFD7] bg-white p-6 shadow-xl animate-fade-up"
+        className="w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl animate-fade-up"
       >
         <div className="flex items-center justify-between">
-          <h3 id="prompt-dialog-title" className="text-base font-semibold text-[#161618]">
+          <h3 id="prompt-dialog-title" className="text-base font-semibold text-[#0F172A]">
             {title}
           </h3>
           <button
             type="button"
             onClick={onCancel}
             aria-label="Close dialog"
-            className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4]"
+            className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <label className="mt-3 block text-xs font-medium text-[#65635D]">{label}</label>
+        <label className="mt-3 block text-xs font-medium text-[#475569]">{label}</label>
         <input
           autoFocus
           required
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder={placeholder}
-          className="mt-1.5 h-10 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3.5 text-sm outline-none focus:border-[#D94E28] focus:bg-white"
+          className="mt-1.5 h-10 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-sm outline-none focus:border-[#4F46E5] focus:bg-white"
         />
 
         <div className="mt-5 flex justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-[#E2DFD7] px-3.5 py-2 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
+            className="rounded-xl border border-[#E2E8F0] px-3.5 py-2 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-xl bg-[#D94E28] px-4 py-2 text-xs font-semibold text-white hover:bg-[#BF411E]"
+            className="rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4338CA]"
           >
             {confirmLabel}
           </button>

@@ -1160,50 +1160,152 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <header className="border-b border-[#E2E8F0] bg-white px-6 py-3.5">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <div className="flex items-center gap-4">
+    <div className="flex min-h-screen w-full bg-[#F8FAFC]">
+      {/* Left Studio Sidebar */}
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col justify-between border-r border-[#E2E8F0] bg-white p-4">
+        <div className="space-y-5">
+          <div className="flex items-center justify-between px-1">
             <MindoraLogo size="md" />
-            <div ref={wsMenuRef} className="relative">
-              <button
-                type="button"
-                aria-expanded={showWsMenu}
-                onClick={() => setShowWsMenu((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#4F46E5]/50"
-              >
-                <span>
-                  {workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? 'Workspace'}
-                </span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#475569]" />
-              </button>
-              {showWsMenu && (
-                <div className="studio-panel absolute left-0 top-10 z-40 w-56 rounded-xl p-1.5 animate-fade-up">
-                  {workspaces.map((ws) => (
-                    <button
-                      key={ws.id}
-                      onClick={() => {
-                        setActiveWorkspaceId(ws.id);
-                        setShowWsMenu(false);
-                      }}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
-                    >
-                      <span>{ws.name}</span>
-                      {ws.id === activeWorkspaceId && (
-                        <Check className="h-3.5 w-3.5 text-[#4F46E5]" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
 
+          <div ref={wsMenuRef} className="relative">
+            <button
+              type="button"
+              aria-expanded={showWsMenu}
+              onClick={() => setShowWsMenu((v) => !v)}
+              className="flex w-full items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#4F46E5]/50"
+            >
+              <span className="truncate">
+                {workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? 'Workspace'}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#475569]" />
+            </button>
+            {showWsMenu && (
+              <div className="studio-panel absolute left-0 right-0 top-11 z-40 rounded-xl p-1.5 animate-pop-in">
+                {workspaces.map((ws) => (
+                  <button
+                    key={ws.id}
+                    onClick={() => {
+                      setActiveWorkspaceId(ws.id);
+                      setShowWsMenu(false);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+                  >
+                    <span className="truncate">{ws.name}</span>
+                    {ws.id === activeWorkspaceId && (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            onClick={() => setShowTemplateModal(true)}
+            className="mindora-btn-primary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold"
+          >
+            <Plus className="h-4 w-4" />
+            New Board
+          </button>
+
+          <nav className="space-y-1">
+            <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+              Studio
+            </div>
+            <button
+              onClick={() => setDashboardTab('boards')}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                dashboardTab === 'boards'
+                  ? 'bg-[#4F46E5]/10 text-[#4F46E5]'
+                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+              }`}
+            >
+              <Frame className="h-4 w-4" />
+              Collaborative Boards
+            </button>
+            <button
+              onClick={() => setDashboardTab('research')}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                dashboardTab === 'research'
+                  ? 'bg-[#4F46E5]/10 text-[#4F46E5]'
+                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+              }`}
+            >
+              <FolderTree className="h-4 w-4" />
+              UX Research Studio
+            </button>
+            <button
+              onClick={() => setDashboardTab('tasks')}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                dashboardTab === 'tasks'
+                  ? 'bg-[#0D9488]/10 text-[#0D9488]'
+                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+              }`}
+            >
+              <CalendarCheck className="h-4 w-4" />
+              My Tasks &amp; Notes
+            </button>
+          </nav>
+        </div>
+
+        <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
+          <button
+            onClick={() => setShowProfile(true)}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#0F172A] transition hover:bg-[#F1F5F9]"
+          >
+            <UserCheck className="h-4 w-4 text-[#0D9488]" />
+            <span className="truncate">{user.name}</span>
+          </button>
+          <button
+            onClick={() => {
+              setToken(null);
+              setUser(null);
+              setToast(null);
+            }}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Studio Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E2E8F0] bg-white/90 px-6 py-3 backdrop-blur-md">
           <div className="flex items-center gap-3">
+            <div className="lg:hidden">
+              <MindoraLogo size="sm" />
+            </div>
+            <div className="flex lg:hidden items-center gap-1 rounded-xl bg-[#F1F5F9] p-1 text-xs">
+              {(['boards', 'research', 'tasks'] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setDashboardTab(t)}
+                  className={`rounded-lg px-2.5 py-1 capitalize font-semibold ${
+                    dashboardTab === t ? 'bg-white text-[#0F172A] shadow-2xs' : 'text-[#475569]'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <span className="hidden lg:inline text-xs font-medium text-[#475569]">
+              {dashboardTab === 'boards'
+                ? 'Collaborative Infinite Whiteboard'
+                : dashboardTab === 'research'
+                  ? 'UX Research Studio · Card Sorting & Tree Testing'
+                  : 'Personal To-Do, Schedule & Private Notes'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
             <div ref={notifsMenuRef} className="relative">
               <button
                 onClick={() => setShowNotifs((v) => !v)}
-                className="relative rounded-xl border border-[#E2E8F0] p-2 text-[#0F172A] hover:bg-[#F8FAFC]"
+                aria-label="Notifications"
+                className="relative rounded-xl border border-[#E2E8F0] p-2 text-[#0F172A] transition hover:bg-[#F8FAFC]"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
@@ -1213,7 +1315,7 @@ export function App() {
                 )}
               </button>
               {showNotifs && (
-                <div className="studio-panel absolute right-0 top-12 z-40 w-80 rounded-2xl p-3 animate-fade-up">
+                <div className="studio-panel absolute right-0 top-12 z-40 w-80 rounded-2xl p-3 animate-pop-in">
                   <div className="border-b border-[#E2E8F0] pb-2 text-xs font-semibold text-[#0F172A]">
                     Notifications
                   </div>
@@ -1248,68 +1350,21 @@ export function App() {
               onClick={() => setDarkMode((d) => !d)}
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label="Toggle theme"
-              className="rounded-xl border border-[#E2E8F0] p-2 text-[#0F172A] hover:bg-[#F8FAFC]"
+              className="rounded-xl border border-[#E2E8F0] p-2 text-[#0F172A] transition hover:bg-[#F8FAFC]"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
             <button
               onClick={() => setShowProfile(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
             >
               <UserCheck className="h-3.5 w-3.5 text-[#0D9488]" />
-              <span className="hidden sm:inline">{user.name}</span>
-            </button>
-            <button
-              onClick={() => {
-                setToken(null);
-                setUser(null);
-                setToast(null);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign out
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-7xl p-6">
-        <div className="mb-6 flex flex-wrap items-center gap-1.5 border-b border-[#E2E8F0] pb-3">
-          <button
-            onClick={() => setDashboardTab('boards')}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              dashboardTab === 'boards'
-                ? 'bg-[#0F172A] text-white'
-                : 'text-[#475569] hover:bg-[#F1F5F9]'
-            }`}
-          >
-            Collaborative Boards
-          </button>
-          <button
-            onClick={() => setDashboardTab('research')}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              dashboardTab === 'research'
-                ? 'bg-[#4F46E5] text-white'
-                : 'text-[#475569] hover:bg-[#F1F5F9]'
-            }`}
-          >
-            UX Research Studio
-          </button>
-          <button
-            onClick={() => setDashboardTab('tasks')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              dashboardTab === 'tasks'
-                ? 'bg-[#0D9488] text-white'
-                : 'text-[#475569] hover:bg-[#F1F5F9]'
-            }`}
-          >
-            <CalendarCheck className="h-3.5 w-3.5" />
-            My Tasks &amp; Notes
-          </button>
-        </div>
-
+        <main className="mx-auto w-full max-w-7xl flex-1 p-6 lg:p-8">
         {dashboardTab === 'research' ? (
           <ResearchStudio
             workspaceId={activeWorkspaceId}
@@ -1611,9 +1666,10 @@ export function App() {
         onConfirm={() => void confirmDeleteBoard()}
         onCancel={() => setDeleteBoardTarget(null)}
       />
-      <footer className="mx-auto mt-10 max-w-7xl border-t border-[#E2E8F0] px-6 py-5 text-center text-[11px] text-[#475569]">
+      <footer className="mx-auto mt-10 w-full max-w-7xl border-t border-[#E2E8F0] px-6 py-5 text-center text-[11px] text-[#475569]">
         © 2026 Mindora Studio · Collaborative Whiteboard &amp; UX Research Platform · All rights reserved.
       </footer>
+      </div>
     </div>
   );
 }

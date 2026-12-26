@@ -53,29 +53,29 @@ export const CommentsPanel: React.FC<CommentsPanelProps> = ({
 
   return (
     <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-80 flex-col rounded-2xl p-4">
-      <div className="flex items-center justify-between border-b border-[#E2DFD7] pb-3">
+      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
         <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-[#D94E28]" />
-          <h3 className="text-sm font-semibold text-[#161618]">Comments</h3>
-          <span className="font-mono-tech rounded-full bg-[#EFECE4] px-2 py-0.5 text-[11px] text-[#65635D]">
+          <MessageSquare className="h-4 w-4 text-[#4F46E5]" />
+          <h3 className="text-sm font-semibold text-[#0F172A]">Comments</h3>
+          <span className="font-mono-tech rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] text-[#475569]">
             {visible.length}
           </span>
         </div>
         <button
           onClick={onClose}
-          className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4] hover:text-[#161618]"
+          className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       {selectedObjectId && (
-        <label className="mt-2.5 flex items-center gap-2 text-xs text-[#65635D]">
+        <label className="mt-2.5 flex items-center gap-2 text-xs text-[#475569]">
           <input
             type="checkbox"
             checked={filterSelected}
             onChange={(e) => setFilterSelected(e.target.checked)}
-            className="accent-[#D94E28]"
+            className="accent-[#4F46E5]"
           />
           Only comments on selected object
         </label>
@@ -83,7 +83,7 @@ export const CommentsPanel: React.FC<CommentsPanelProps> = ({
 
       <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto pr-1">
         {visible.length === 0 && (
-          <div className="rounded-xl border border-dashed border-[#E2DFD7] p-4 text-center text-xs text-[#65635D]">
+          <div className="rounded-xl border border-dashed border-[#E2E8F0] p-4 text-center text-xs text-[#475569]">
             No comments yet. Use <span className="font-mono-tech">@name</span> to mention a teammate.
           </div>
         )}
@@ -92,29 +92,29 @@ export const CommentsPanel: React.FC<CommentsPanelProps> = ({
             key={c.id}
             className={`rounded-xl border p-3 text-xs transition ${
               c.resolved
-                ? 'border-[#E2DFD7]/60 bg-[#F6F4EF]/70 opacity-65'
-                : 'border-[#E2DFD7] bg-white'
+                ? 'border-[#E2E8F0]/60 bg-[#F8FAFC]/70 opacity-65'
+                : 'border-[#E2E8F0] bg-white'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-[#161618]">{c.author_name}</span>
+              <span className="font-semibold text-[#0F172A]">{c.author_name}</span>
               <button
                 onClick={() => void onToggleResolve(c.id, !c.resolved)}
                 title={c.resolved ? 'Reopen thread' : 'Resolve thread'}
                 className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] ${
                   c.resolved
-                    ? 'text-[#1F6E58] bg-[#1F6E58]/10'
-                    : 'text-[#65635D] hover:bg-[#EFECE4]'
+                    ? 'text-[#0D9488] bg-[#0D9488]/10'
+                    : 'text-[#475569] hover:bg-[#F1F5F9]'
                 }`}
               >
                 <CheckCircle2 className="h-3 w-3" />
                 {c.resolved ? 'Resolved' : 'Resolve'}
               </button>
             </div>
-            <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-[#161618]">
+            <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-[#0F172A]">
               {c.body}
             </p>
-            <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#65635D]">
+            <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#475569]">
               <span>{new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               {c.object_id && <span className="font-mono-tech">Pinned to object</span>}
             </div>
@@ -123,7 +123,7 @@ export const CommentsPanel: React.FC<CommentsPanelProps> = ({
       </div>
 
       {canComment(role) ? (
-        <form onSubmit={handleSubmit} className="mt-3 border-t border-[#E2DFD7] pt-3">
+        <form onSubmit={handleSubmit} className="mt-3 border-t border-[#E2E8F0] pt-3">
           <div className="flex items-end gap-2">
             <textarea
               rows={2}
@@ -134,19 +134,19 @@ export const CommentsPanel: React.FC<CommentsPanelProps> = ({
                   ? 'Comment on selected object (@name)...'
                   : 'Add board comment (@name to mention)...'
               }
-              className="flex-1 resize-none rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2 text-xs text-[#161618] outline-none focus:border-[#D94E28] focus:bg-white"
+              className="flex-1 resize-none rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] outline-none focus:border-[#4F46E5] focus:bg-white"
             />
             <button
               type="submit"
               disabled={!draft.trim() || submitting}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D94E28] text-white transition hover:bg-[#BF411E] disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#4F46E5] text-white transition hover:bg-[#4338CA] disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
             </button>
           </div>
         </form>
       ) : (
-        <p className="mt-3 border-t border-[#E2DFD7] pt-2.5 text-center text-[11px] text-[#65635D]">
+        <p className="mt-3 border-t border-[#E2E8F0] pt-2.5 text-center text-[11px] text-[#475569]">
           Viewers cannot post comments.
         </p>
       )}
