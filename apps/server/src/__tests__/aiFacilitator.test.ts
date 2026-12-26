@@ -76,7 +76,7 @@ describe('AI Facilitator Jobs & Internal CRDT Apply', () => {
 
     // Internal CRDT apply updates live board objects
     const secret =
-      process.env.INTERNAL_AI_SECRET ?? process.env.JWT_SECRET ?? 'dev_mirro_secret_change_in_prod';
+      process.env.INTERNAL_AI_SECRET ?? 'dev_internal_ai_secret_change_in_prod';
     const applyRes = await app.inject({
       method: 'POST',
       url: '/internal/ai/apply',

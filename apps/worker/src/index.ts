@@ -25,7 +25,7 @@ const pool = new Pool({
 
 const SERVER_URL = process.env.SERVER_URL ?? 'http://localhost:4000';
 const INTERNAL_AI_SECRET =
-  process.env.INTERNAL_AI_SECRET ?? process.env.JWT_SECRET ?? 'dev_mirro_secret_change_in_prod';
+  process.env.INTERNAL_AI_SECRET ?? 'dev_internal_ai_secret_change_in_prod';
 
 interface AiJobRow {
   id: string;

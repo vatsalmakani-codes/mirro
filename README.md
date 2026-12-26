@@ -41,12 +41,25 @@ pnpm -r test
    - Deploy `apps/server` using `Dockerfile.server` with env vars:
      - `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `CORS_ORIGIN=https://<your-vercel-app>.vercel.app`, `ENABLE_EVAL_HOOKS=true`
    - Deploy `apps/worker` using `Dockerfile.worker` with env vars:
-     - `DATABASE_URL`, `REDIS_URL`, `SERVER_URL=https://<your-server-url>`, `INTERNAL_AI_SECRET=<same-as-JWT_SECRET>`, `GEMINI_API_KEY=<your-key>`
+     - `DATABASE_URL`, `REDIS_URL`, `SERVER_URL=https://<your-server-url>`, `INTERNAL_AI_SECRET=<separate-strong-secret>`, `GEMINI_API_KEY=<your-key>`
 3. **Frontend** (Vercel):
    - Set Root Directory to `apps/web`
    - Build Command: `cd ../.. && pnpm --filter @mirro/shared build && pnpm --filter @mirro/web build`
    - Output Directory: `dist`
    - Env vars: `VITE_API_URL=https://<your-server-url>`, `VITE_WS_URL=wss://<your-server-url>`
+
+## Requirements Coverage
+
+| Category | Feature | Implementation |
+| :--- | :--- | :--- |
+| **M1** | Workspaces, Auth & RBAC | JWT auth, workspaces, share links, server-enforced `owner / editor / commenter / viewer` roles |
+| **M2** | Infinite Canvas | Pan/zoom, sticky notes, rect, ellipse, text, connectors, frames, multi-select, per-user Undo/Redo |
+| **M3** | Realtime Collaboration | Yjs CRDT sync, live cursors & names, 10+ concurrent editors, `y-indexeddb` offline auto-merge |
+| **M4** | Persistence & History | PostgreSQL incremental updates + snapshot compaction, version restore, `<2s` load at 2,000 objects |
+| **M5** | Comments & Mentions | Object-anchored threaded comments, `@mentions`, resolve toggle, and in-app notifications |
+| **M6** | AI Facilitator | Async Redis worker + local fallbacks for clustering, text-to-diagram, & summary (CRDT + undoable) |
+| **G1 / G2** | Export, Templates & Perf | Client-side PNG/SVG/PDF export, Retro/Journey/System templates, 2,000-object viewport culling |
+| **Bonus** | Voice, Critique & Scaling | Web Speech API voice-to-sticky, AI system critique comments, 2-instance Redis Pub/Sub scaling |
 
 
 

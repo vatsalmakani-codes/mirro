@@ -18,9 +18,10 @@ export interface UserTodo {
 
 interface TodoSchedulePanelProps {
   onNotify: (title: string, subtitle?: string, kind?: 'success' | 'info' | 'warning' | 'error') => void;
+  onSendToBoard?: (todo: UserTodo) => void;
 }
 
-export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }) => {
+export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify, onSendToBoard }) => {
   const [todos, setTodos] = useState<UserTodo[]>([]);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
@@ -210,6 +211,52 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
         </div>
       </div>
 
+      {/* Progress Bar & Clear Completed */}
+      {todos.length > 0 && (
+        <div className="mindora-card flex flex-wrap items-center justify-between gap-4 rounded-2xl px-4 py-3">
+          <div className="flex-1 min-w-[200px]">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#777A91]">
+              <span>
+                {todos.filter((t) => t.completed).length} of {todos.length} completed
+              </span>
+              <span className="text-[#5146C8]">
+                {Math.round((todos.filter((t) => t.completed).length / todos.length) * 100)}%
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7F2]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#5146C8] to-[#249B70] transition-all duration-300"
+                style={{
+                  width: `${Math.round((todos.filter((t) => t.completed).length / todos.length) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+          {todos.some((t) => t.completed) && (
+            <button
+              type="button"
+              onClick={async () => {
+                const doneIds = todos.filter((t) => t.completed).map((t) => t.id);
+                setTodos((prev) => {
+                  const next = prev.filter((t) => !t.completed);
+                  localStorage.setItem('mindora_todos_cache', JSON.stringify(next));
+                  return next;
+                });
+                await Promise.all(
+                  doneIds
+                    .filter((id) => !id.startsWith('local-'))
+                    .map((id) => apiFetch(`/api/todos/${id}`, { method: 'DELETE' }).catch(() => {}))
+                );
+                onNotify('Cleared completed tasks', `${doneIds.length} completed item(s) removed.`, 'info');
+              }}
+              className="rounded-[10px] border border-[#E5E7F2] px-3 py-1.5 text-[11px] font-semibold text-[#777A91] transition hover:bg-[#E8E9FF] hover:text-[#17182D]"
+            >
+              Clear completed
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Add Task & Note Form */}
       <form onSubmit={handleCreate} className="mindora-card rounded-2xl p-5">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
@@ -356,6 +403,16 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
                 )}
               </div>
               <div className="flex items-center gap-1">
+                {onSendToBoard && (
+                  <button
+                    type="button"
+                    onClick={() => onSendToBoard(t)}
+                    aria-label="Send to Board as Sticky Note"
+                    className="rounded-lg px-2 py-1 text-[11px] font-semibold text-[#5146C8] transition hover:bg-[#E8E9FF]"
+                  >
+                    + Board
+                  </button>
+                )}
                 {!t.completed && editingTaskId !== t.id && (
                   <button
                     type="button"

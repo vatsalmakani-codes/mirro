@@ -526,36 +526,41 @@ function BoardView({
             )}
           </div>
 
-          <button
-            onClick={() => setShowTreeTest(true)}
-            title="UX Tree Testing Studio"
-            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
-          >
-            <FolderTree className="h-3.5 w-3.5 text-[#249B70]" />
-            <span className="hidden sm:inline">Tree Test</span>
-          </button>
+          <Tooltip content="UX Tree Testing Studio">
+            <button
+              onClick={() => setShowTreeTest(true)}
+              aria-label="UX Tree Testing Studio"
+              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
+            >
+              <FolderTree className="h-3.5 w-3.5 text-[#249B70]" />
+              <span className="hidden sm:inline">Tree Test</span>
+            </button>
+          </Tooltip>
 
-          <button
-            onClick={() => {
-              const nextDark = !darkMode;
-              updateCanvasBg(nextDark ? 'dark' : 'light');
-              onToggleDarkMode();
-            }}
-            title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            aria-label="Toggle theme"
-            className="rounded-xl p-1.5 text-[#17182D] hover:bg-[#E8E9FF]"
-          >
-            {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-          </button>
+          <Tooltip content={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}>
+            <button
+              onClick={() => {
+                const nextDark = !darkMode;
+                updateCanvasBg(nextDark ? 'dark' : 'light');
+                onToggleDarkMode();
+              }}
+              aria-label="Toggle theme"
+              className="rounded-xl p-1.5 text-[#17182D] hover:bg-[#E8E9FF]"
+            >
+              {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
+          </Tooltip>
 
-          <button
-            onClick={() => setShowHelp(true)}
-            title="Guided Tour, FAQ & Shortcuts"
-            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
-          >
-            <HelpCircle className="h-3.5 w-3.5 text-[#5146C8]" />
-            <span className="hidden sm:inline">Help</span>
-          </button>
+          <Tooltip content="Guided Tour, FAQ & Shortcuts">
+            <button
+              onClick={() => setShowHelp(true)}
+              aria-label="Guided Tour, FAQ & Shortcuts"
+              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#5146C8]" />
+              <span className="hidden sm:inline">Help</span>
+            </button>
+          </Tooltip>
 
           {canAdmin(role) && (
             <div className="flex items-center gap-1.5 pl-1.5 border-l border-[#E5E7F2]">
@@ -1583,6 +1588,45 @@ export function App() {
             onNotify={(title, subtitle, kind = 'success') =>
               setToast({ id: String(Date.now()), kind, title, subtitle })
             }
+            onSendToBoard={async (todo) => {
+              const targetBoard = boards[0];
+              if (!targetBoard) {
+                setShowTemplateModal(true);
+                setToast({
+                  id: String(Date.now()),
+                  kind: 'info',
+                  title: 'Create a board first',
+                  subtitle: 'Launch a board to send tasks onto the canvas.',
+                });
+                return;
+              }
+              try {
+                await apiFetch(`/api/boards/${targetBoard.id}/objects`, {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    type: 'sticky',
+                    x: 160,
+                    y: 160,
+                    w: 180,
+                    h: 160,
+                    text: todo.notes ? `${todo.title}\n\n${todo.notes}` : todo.title,
+                  }),
+                });
+                setToast({
+                  id: String(Date.now()),
+                  kind: 'success',
+                  title: 'Sent to board',
+                  subtitle: `Added "${todo.title}" as a sticky note on ${targetBoard.title}.`,
+                });
+              } catch (err) {
+                setToast({
+                  id: String(Date.now()),
+                  kind: 'error',
+                  title: 'Could not send to board',
+                  subtitle: (err as Error).message,
+                });
+              }
+            }}
           />
         ) : (
           <>
