@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bell,
+  Check,
+  ChevronDown,
   Circle,
   Download,
   FolderTree,
@@ -839,6 +841,7 @@ export function App() {
   const [showNotifs, setShowNotifs] = useState(false);
   const [welcomeBanner, setWelcomeBanner] = useState<string | null>(null);
   const [showProfile, setShowProfile] = useState(false);
+  const [showWsMenu, setShowWsMenu] = useState(false);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('mirro_theme') === 'dark');
 
   useEffect(() => {
@@ -985,17 +988,38 @@ export function App() {
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-4">
             <span className="font-editorial text-2xl text-[#D94E28]">Mirro</span>
-            <select
-              value={activeWorkspaceId ?? ''}
-              onChange={(e) => setActiveWorkspaceId(e.target.value)}
-              className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-1.5 text-xs font-semibold text-[#161618]"
-            >
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  {ws.name}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={showWsMenu}
+                onClick={() => setShowWsMenu((v) => !v)}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-1.5 text-xs font-semibold text-[#161618] transition hover:border-[#D94E28]/50"
+              >
+                <span>
+                  {workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? 'Workspace'}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#65635D]" />
+              </button>
+              {showWsMenu && (
+                <div className="studio-panel absolute left-0 top-10 z-40 w-56 rounded-xl p-1.5 animate-fade-up">
+                  {workspaces.map((ws) => (
+                    <button
+                      key={ws.id}
+                      onClick={() => {
+                        setActiveWorkspaceId(ws.id);
+                        setShowWsMenu(false);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
+                    >
+                      <span>{ws.name}</span>
+                      {ws.id === activeWorkspaceId && (
+                        <Check className="h-3.5 w-3.5 text-[#D94E28]" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
@@ -1252,6 +1276,9 @@ export function App() {
           </div>
         </div>
       )}
+      <footer className="mx-auto mt-10 max-w-6xl border-t border-[#E2DFD7] px-6 py-5 text-center text-[11px] text-[#65635D]">
+        © 2026 Mirro Studio · Realtime Collaborative Whiteboard &amp; UX Research Suite · All rights reserved.
+      </footer>
     </div>
   );
 }

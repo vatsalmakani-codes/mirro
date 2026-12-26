@@ -182,10 +182,11 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
 
+    const isDark = document.documentElement.classList.contains('dark');
     // Subtle dot grid
     const gridSize = 24 * zoom;
     if (gridSize >= 8) {
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = isDark ? '#2e2e36' : '#cbd5e1';
       const offsetX = ((pan.x % gridSize) + gridSize) % gridSize;
       const offsetY = ((pan.y % gridSize) + gridSize) % gridSize;
       for (let gx = offsetX; gx < width; gx += gridSize) {
@@ -615,7 +616,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-hidden bg-slate-50 select-none"
+      className="relative h-full w-full overflow-hidden bg-[var(--bg-canvas)] select-none"
     >
       <canvas
         ref={canvasRef}
