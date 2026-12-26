@@ -90,11 +90,15 @@ function BoardView({
   boardId,
   user,
   initialTemplate,
+  darkMode,
+  onToggleDarkMode,
   onBack,
 }: {
   boardId: string;
   user: User;
   initialTemplate?: TemplateId | null;
+  darkMode: boolean;
+  onToggleDarkMode: () => void;
   onBack: () => void;
 }) {
   const [boardTitle, setBoardTitle] = useState('Untitled Studio');
@@ -456,6 +460,15 @@ function BoardView({
           </button>
 
           <button
+            onClick={onToggleDarkMode}
+            title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label="Toggle theme"
+            className="rounded-xl p-1.5 text-[#161618] hover:bg-[#EFECE4]"
+          >
+            {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          </button>
+
+          <button
             onClick={() => setShowHelp(true)}
             title="Guided Tour, FAQ & Shortcuts"
             className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
@@ -814,6 +827,7 @@ function BoardView({
         pan={pan}
         onPanChange={setPan}
         canvasElementRef={canvasElRef}
+        darkMode={darkMode}
       />
     </div>
   );
@@ -950,6 +964,8 @@ export function App() {
     return (
       <LandingPage
         apiFetch={apiFetch}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
         onAuthSuccess={(loggedInUser, token, mode) => {
           setToken(token);
           setUser(loggedInUser);
@@ -969,6 +985,8 @@ export function App() {
         boardId={activeBoardId}
         user={user}
         initialTemplate={pendingTemplate}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
         onBack={() => {
           setPendingTemplate(null);
           setActiveBoardId(null);

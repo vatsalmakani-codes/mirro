@@ -1,11 +1,19 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ChevronRight, FolderTree, Play, RotateCcw, X } from 'lucide-react';
+import { BarChart3, CheckCircle2, ChevronRight, FolderTree, Play, RotateCcw, X } from 'lucide-react';
 import type { BoardObject } from '@mirro/shared';
 
 interface TreeNode {
   id: string;
   label: string;
   children?: TreeNode[];
+}
+
+interface TreeRun {
+  task: string;
+  success: boolean;
+  direct: boolean;
+  elapsedMs: number;
+  pickedLabel: string;
 }
 
 const DEFAULT_TREE: TreeNode = {
@@ -74,6 +82,13 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
   const [startTime, setStartTime] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [pickedNode, setPickedNode] = useState<TreeNode | null>(null);
+  const [runs, setRuns] = useState<TreeRun[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('mirro_tree_runs') || '[]') as TreeRun[];
+    } catch {
+      return [];
+    }
+  });
 
   const currentNode = path[path.length - 1];
 
@@ -89,8 +104,18 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
     if (child.children && child.children.length > 0) {
       setPath((prev) => [...prev, child]);
     } else {
-      setElapsedMs(Math.round(performance.now() - startTime));
+      const duration = Math.round(performance.now() - startTime);
+      const ok = child.id === correctNodeId;
+      const direct = ok && backtracks === 0;
+      setElapsedMs(duration);
       setPickedNode(child);
+
+      const nextRuns: TreeRun[] = [
+        ...runs,
+        { task: taskPrompt, success: ok, direct, elapsedMs: duration, pickedLabel: child.label },
+      ];
+      setRuns(nextRuns);
+      localStorage.setItem('mirro_tree_runs', JSON.stringify(nextRuns));
       setMode('results');
     }
   };
@@ -103,24 +128,96 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
 
   const isSuccess = pickedNode?.id === correctNodeId;
   const isDirect = isSuccess && backtracks === 0;
-  const confidenceScore = isSuccess ? (isDirect ? 100 : Math.max(60, 100 - backtracks * 15)) : 25;
+  const rightPct = runs.length
+    ? Math.round((runs.filter((r) => r.success).length / runs.length) * 100)
+    : isSuccess
+      ? 100
+      : 0;
+  const wrongPct = 100 - rightPct;
+  const directPct = runs.length
+    ? Math.round((runs.filter((r) => r.direct).length / runs.length) * 100)
+    : isDirect
+      ? 100
+      : 0;
+
+  const handleDrawTreeOnCanvas = () => {
+    const rootId = crypto.randomUUID();
+    onInsertResult({
+      id: rootId,
+      type: 'rect',
+      x: 420,
+      y: 60,
+      w: 200,
+      h: 70,
+      text: DEFAULT_TREE.label,
+      color: '#FEF3C7',
+      strokeColor: '#D97706',
+    });
+
+    (DEFAULT_TREE.children ?? []).forEach((branch, idx) => {
+      const branchId = crypto.randomUUID();
+      const bx = 60 + idx * 210;
+      onInsertResult({
+        id: branchId,
+        type: 'rect',
+        x: bx,
+        y: 200,
+        w: 180,
+        h: 68,
+        text: branch.label,
+        color: '#DBEAFE',
+        strokeColor: '#2563EB',
+      });
+      onInsertResult({
+        id: crypto.randomUUID(),
+        type: 'connector',
+        x: 0,
+        y: 0,
+        w: 0,
+        h: 0,
+        fromId: rootId,
+        toId: branchId,
+        text: '',
+      });
+      (branch.children ?? []).forEach((leaf, lIdx) => {
+        const leafId = crypto.randomUUID();
+        onInsertResult({
+          id: leafId,
+          type: 'sticky',
+          x: bx + 5,
+          y: 310 + lIdx * 95,
+          w: 170,
+          h: 80,
+          text: leaf.label,
+          color: '#DCFCE7',
+        });
+        onInsertResult({
+          id: crypto.randomUUID(),
+          type: 'connector',
+          x: 0,
+          y: 0,
+          w: 0,
+          h: 0,
+          fromId: branchId,
+          toId: leafId,
+          text: '',
+        });
+      });
+    });
+    onClose();
+  };
 
   const handlePostToBoard = () => {
-    const summary = `Tree Test Result\nTask: ${taskPrompt}\nOutcome: ${
-      isSuccess ? 'SUCCESS' : 'FAILED'
-    } (${isDirect ? 'Direct' : `${backtracks} backtracks`})\nTime: ${(elapsedMs / 1000).toFixed(
-      1
-    )}s · Confidence: ${confidenceScore}%\nPicked: ${pickedNode?.label ?? '-'}`;
-
+    const summary = `UX Tree Test Report (${runs.length} runs)\nTask: ${taskPrompt}\nRight: ${rightPct}% · Wrong: ${wrongPct}%\nDirectness: ${directPct}% · Last Time: ${(elapsedMs / 1000).toFixed(1)}s`;
     onInsertResult({
       id: crypto.randomUUID(),
       type: 'sticky',
       x: 140,
       y: 140,
-      w: 280,
-      h: 200,
+      w: 290,
+      h: 190,
       text: summary,
-      color: isSuccess ? '#BBF7D0' : '#FECDD3',
+      color: rightPct >= 70 ? '#BBF7D0' : '#FECDD3',
     });
     onClose();
   };
@@ -144,8 +241,8 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
         {mode === 'setup' && (
           <div className="mt-4 space-y-4 text-xs">
             <p className="text-[#65635D]">
-              Validate your Information Architecture (Optimal Workshop-style) for free—measure task
-              success, directness, and time-to-completion.
+              100% Free Optimal Workshop-style Tree Testing: measure participant Right % vs Wrong %,
+              directness, and time-to-completion, or draw the full IA tree on your canvas.
             </p>
             <div>
               <label className="block font-semibold text-[#161618]">Participant Task</label>
@@ -170,13 +267,38 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
                 <option value="security">Profile → Password & 2FA</option>
               </select>
             </div>
-            <button
-              onClick={startTest}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D94E28] py-2.5 font-semibold text-white hover:bg-[#BF411E]"
-            >
-              <Play className="h-3.5 w-3.5" />
-              Start Participant Test
-            </button>
+            {runs.length > 0 && (
+              <div className="flex items-center justify-between rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#161618]">
+                  <BarChart3 className="h-3.5 w-3.5 text-[#1F6E58]" />
+                  {runs.length} recorded run(s): {rightPct}% Right · {wrongPct}% Wrong
+                </span>
+                <button
+                  onClick={() => {
+                    setRuns([]);
+                    localStorage.removeItem('mirro_tree_runs');
+                  }}
+                  className="text-[11px] text-[#D94E28] hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <button
+                onClick={handleDrawTreeOnCanvas}
+                className="flex-1 rounded-xl border border-[#E2DFD7] py-2.5 font-semibold text-[#161618] hover:bg-[#EFECE4]"
+              >
+                Draw IA Tree on Canvas
+              </button>
+              <button
+                onClick={startTest}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#D94E28] py-2.5 font-semibold text-white hover:bg-[#BF411E]"
+              >
+                <Play className="h-3.5 w-3.5" />
+                Start Participant Test
+              </button>
+            </div>
           </div>
         )}
 
@@ -228,24 +350,20 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
           <div className="mt-4 space-y-4 text-xs">
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3 text-center">
-                <div className="text-[11px] text-[#65635D]">Success</div>
-                <div
-                  className={`mt-1 text-base font-bold ${
-                    isSuccess ? 'text-[#1F6E58]' : 'text-rose-600'
-                  }`}
-                >
-                  {isSuccess ? '100%' : '0%'}
+                <div className="text-[11px] text-[#65635D]">Right / Wrong</div>
+                <div className="mt-1 font-mono-tech text-sm font-bold text-[#1F6E58]">
+                  {rightPct}% / {wrongPct}%
                 </div>
               </div>
               <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3 text-center">
                 <div className="text-[11px] text-[#65635D]">Directness</div>
-                <div className="mt-1 text-base font-bold text-[#161618]">
-                  {isDirect ? 'Direct' : `${backtracks} back`}
+                <div className="mt-1 font-mono-tech text-sm font-bold text-[#161618]">
+                  {directPct}%
                 </div>
               </div>
               <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3 text-center">
-                <div className="text-[11px] text-[#65635D]">Time</div>
-                <div className="mt-1 font-mono-tech text-base font-bold text-[#161618]">
+                <div className="text-[11px] text-[#65635D]">Time ({runs.length} runs)</div>
+                <div className="mt-1 font-mono-tech text-sm font-bold text-[#161618]">
                   {(elapsedMs / 1000).toFixed(1)}s
                 </div>
               </div>
@@ -253,8 +371,10 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
 
             <div className="rounded-xl border border-[#E2DFD7] bg-white p-3">
               <div className="flex items-center gap-1.5 font-semibold text-[#161618]">
-                <CheckCircle2 className="h-4 w-4 text-[#1F6E58]" />
-                Selected: {pickedNode?.label} (Confidence: {confidenceScore}%)
+                <CheckCircle2
+                  className={`h-4 w-4 ${isSuccess ? 'text-[#1F6E58]' : 'text-rose-600'}`}
+                />
+                This run: {isSuccess ? 'Correct' : 'Wrong'} — Picked "{pickedNode?.label}"
               </div>
             </div>
 
@@ -263,13 +383,13 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
                 onClick={startTest}
                 className="rounded-xl border border-[#E2DFD7] px-3.5 py-2 font-medium text-[#161618] hover:bg-[#F6F4EF]"
               >
-                Re-test
+                Run Next Participant
               </button>
               <button
                 onClick={handlePostToBoard}
                 className="rounded-xl bg-[#D94E28] px-4 py-2 font-semibold text-white hover:bg-[#BF411E]"
               >
-                Insert Result on Canvas
+                Insert Report on Canvas
               </button>
             </div>
           </div>

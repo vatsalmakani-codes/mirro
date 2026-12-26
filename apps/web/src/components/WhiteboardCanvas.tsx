@@ -21,6 +21,7 @@ interface WhiteboardCanvasProps {
   pan: { x: number; y: number };
   onPanChange: (p: { x: number; y: number }) => void;
   canvasElementRef?: React.MutableRefObject<HTMLCanvasElement | null>;
+  darkMode?: boolean;
 }
 
 const DEFAULT_COLORS: Record<ObjectType, string> = {
@@ -76,6 +77,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   pan,
   onPanChange,
   canvasElementRef,
+  darkMode,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +97,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     startWorldX: number;
     startWorldY: number;
     targetId?: string;
+    resizeCorner?: 'nw' | 'ne' | 'sw' | 'se';
     initialPositions?: Map<string, { x: number; y: number; w: number; h: number }>;
     connectFromId?: string;
     marqueeRect?: { x: number; y: number; w: number; h: number };
@@ -230,8 +233,8 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       }
 
       if (o.type === 'frame') {
-        ctx.fillStyle = o.color || 'rgba(241, 245, 249, 0.7)';
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#2563eb' : '#94a3b8';
+        ctx.fillStyle = o.color || (isDark ? 'rgba(38, 38, 45, 0.7)' : 'rgba(241, 245, 249, 0.7)');
+        ctx.strokeStyle = selectedSet.has(o.id) ? '#D94E28' : isDark ? '#52525b' : '#94a3b8';
         ctx.lineWidth = selectedSet.has(o.id) ? 2.5 : 1.5;
         ctx.setLineDash([6, 4]);
         ctx.beginPath();
@@ -239,7 +242,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         ctx.fill();
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = '#334155';
+        ctx.fillStyle = isDark ? '#e4e4e7' : '#334155';
         ctx.font = '600 14px Inter, system-ui, sans-serif';
         ctx.fillText(o.text || 'Frame', o.x + 12, o.y + 24);
       } else if (o.type === 'connector') {
@@ -250,7 +253,9 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         const x2 = toObj ? toObj.x + toObj.w / 2 : o.x + o.w;
         const y2 = toObj ? toObj.y + toObj.h / 2 : o.y + o.h;
 
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#2563eb' : o.color || '#475569';
+        ctx.strokeStyle = selectedSet.has(o.id)
+          ? '#D94E28'
+          : o.color || (isDark ? '#a1a1aa' : '#475569');
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
@@ -282,7 +287,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         ctx.roundRect(o.x, o.y, o.w, o.h, 6);
         ctx.fill();
         ctx.shadowColor = 'transparent';
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#2563eb' : 'rgba(0,0,0,0.08)';
+        ctx.strokeStyle = selectedSet.has(o.id) ? '#D94E28' : 'rgba(0,0,0,0.08)';
         ctx.lineWidth = selectedSet.has(o.id) ? 2 : 1;
         ctx.stroke();
 
@@ -293,7 +298,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         }
       } else if (o.type === 'rect') {
         ctx.fillStyle = o.color || DEFAULT_COLORS.rect;
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#2563eb' : o.strokeColor || '#3b82f6';
+        ctx.strokeStyle = selectedSet.has(o.id) ? '#D94E28' : o.strokeColor || '#3b82f6';
         ctx.lineWidth = selectedSet.has(o.id) ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 8);
@@ -306,7 +311,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         }
       } else if (o.type === 'ellipse') {
         ctx.fillStyle = o.color || DEFAULT_COLORS.ellipse;
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#2563eb' : o.strokeColor || '#16a34a';
+        ctx.strokeStyle = selectedSet.has(o.id) ? '#D94E28' : o.strokeColor || '#16a34a';
         ctx.lineWidth = selectedSet.has(o.id) ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.ellipse(
@@ -327,24 +332,32 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         }
       } else if (o.type === 'text') {
         if (selectedSet.has(o.id)) {
-          ctx.strokeStyle = '#2563eb';
+          ctx.strokeStyle = '#D94E28';
           ctx.lineWidth = 1;
           ctx.strokeRect(o.x, o.y, o.w, o.h);
         }
         if (editingId !== o.id) {
-          ctx.fillStyle = '#0f172a';
+          ctx.fillStyle = isDark ? '#f4f4f5' : '#0f172a';
           ctx.font = `500 ${o.fontSize || 16}px Inter, system-ui, sans-serif`;
           wrapText(ctx, o.text || 'Text', o.x + 6, o.y + 22, o.w - 12, 22);
         }
       }
 
-      // Resize handle on bottom-right for single selected non-connector object
+      // 4-corner resize handles for single selected non-connector object
       if (selectedSet.has(o.id) && selectedSet.size === 1 && o.type !== 'connector' && editable) {
         ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#2563eb';
+        ctx.strokeStyle = '#D94E28';
         ctx.lineWidth = 2;
-        ctx.fillRect(o.x + o.w - 5, o.y + o.h - 5, 10, 10);
-        ctx.strokeRect(o.x + o.w - 5, o.y + o.h - 5, 10, 10);
+        const corners = [
+          [o.x, o.y],
+          [o.x + o.w, o.y],
+          [o.x, o.y + o.h],
+          [o.x + o.w, o.y + o.h],
+        ];
+        for (const [cx, cy] of corners) {
+          ctx.fillRect(cx - 5, cy - 5, 10, 10);
+          ctx.strokeRect(cx - 5, cy - 5, 10, 10);
+        }
       }
     };
 
@@ -387,7 +400,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     }
 
     ctx.restore();
-  }, [objects, cursors, pan, zoom, selectedIds, editingId, editable]);
+  }, [objects, cursors, pan, zoom, selectedIds, editingId, editable, darkMode]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -443,13 +456,20 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       return;
     }
 
-    // Select mode
+    // Select mode: check 4 corner resize handles
     if (selectedIds.length === 1 && editable) {
       const sel = objectMap.current.get(selectedIds[0]);
       if (sel && sel.type !== 'connector') {
-        const hx = sel.x + sel.w;
-        const hy = sel.y + sel.h;
-        if (Math.abs(world.x - hx) <= 10 && Math.abs(world.y - hy) <= 10) {
+        const cornerDefs: Array<{ key: 'nw' | 'ne' | 'sw' | 'se'; cx: number; cy: number }> = [
+          { key: 'nw', cx: sel.x, cy: sel.y },
+          { key: 'ne', cx: sel.x + sel.w, cy: sel.y },
+          { key: 'sw', cx: sel.x, cy: sel.y + sel.h },
+          { key: 'se', cx: sel.x + sel.w, cy: sel.y + sel.h },
+        ];
+        const hitCorner = cornerDefs.find(
+          (c) => Math.abs(world.x - c.cx) <= 10 && Math.abs(world.y - c.cy) <= 10
+        );
+        if (hitCorner) {
           const initialPositions = new Map([[sel.id, { x: sel.x, y: sel.y, w: sel.w, h: sel.h }]]);
           dragRef.current = {
             mode: 'resize',
@@ -460,6 +480,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
             startWorldX: world.x,
             startWorldY: world.y,
             targetId: sel.id,
+            resizeCorner: hitCorner.key,
             initialPositions,
           };
           return;
@@ -534,11 +555,24 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       if (init) {
         const dx = world.x - d.startWorldX;
         const dy = world.y - d.startWorldY;
-        onUpsertObject({
-          id: d.targetId,
-          w: Math.max(40, init.w + dx),
-          h: Math.max(40, init.h + dy),
-        });
+        const corner = d.resizeCorner ?? 'se';
+        let nextX = init.x;
+        let nextY = init.y;
+        let nextW = init.w;
+        let nextH = init.h;
+
+        if (corner.includes('e')) nextW = Math.max(40, init.w + dx);
+        if (corner.includes('s')) nextH = Math.max(40, init.h + dy);
+        if (corner.includes('w')) {
+          nextW = Math.max(40, init.w - dx);
+          nextX = init.x + (init.w - nextW);
+        }
+        if (corner.includes('n')) {
+          nextH = Math.max(40, init.h - dy);
+          nextY = init.y + (init.h - nextH);
+        }
+
+        onUpsertObject({ id: d.targetId, x: nextX, y: nextY, w: nextW, h: nextH });
       }
     } else if (d.mode === 'marquee') {
       const x = Math.min(d.startWorldX, world.x);

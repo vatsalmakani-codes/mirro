@@ -4,7 +4,9 @@ import {
   Layers,
   Lock,
   MessageSquare,
+  Moon,
   Sparkles,
+  Sun,
   Timer,
   Users,
   WifiOff,
@@ -18,9 +20,16 @@ interface LandingPageProps {
     mode: 'login' | 'register'
   ) => void;
   apiFetch: <T>(path: string, options?: RequestInit) => Promise<T>;
+  darkMode: boolean;
+  onToggleDarkMode: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onAuthSuccess, apiFetch }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onAuthSuccess,
+  apiFetch,
+  darkMode,
+  onToggleDarkMode,
+}) => {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
   const [email, setEmail] = useState('');
@@ -72,6 +81,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onAuthSuccess, apiFetc
             </nav>
           </div>
           <div className="flex items-center gap-2.5">
+            <button
+              onClick={onToggleDarkMode}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle theme"
+              className="rounded-xl border border-[#E2DFD7] p-2 text-[#161618] hover:bg-[#EFECE4]"
+            >
+              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <button
               onClick={() => openAuth('login')}
               className="rounded-xl px-3.5 py-2 text-xs font-semibold text-[#161618] hover:bg-[#EFECE4]"
