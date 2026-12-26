@@ -52,6 +52,32 @@ body,
   backdrop-filter: blur(10px);
 }
 
+html.dark .studio-panel {
+  background: rgba(30, 30, 34, 0.94);
+  border-color: var(--border-stone);
+  color: var(--ink-primary);
+}
+
+html.dark .bg-white {
+  background-color: var(--bg-surface) !important;
+}
+
+html.dark .bg-\[\#F6F4EF\] {
+  background-color: var(--bg-canvas) !important;
+}
+
+html.dark .text-\[\#161618\] {
+  color: var(--ink-primary) !important;
+}
+
+html.dark .text-\[\#65635D\] {
+  color: var(--ink-muted) !important;
+}
+
+html.dark .border-\[\#E2DFD7\] {
+  border-color: var(--border-stone) !important;
+}
+
 @keyframes floatCursorA {
   0%, 100% { transform: translate(0px, 0px); }
   33% { transform: translate(54px, 28px); }
