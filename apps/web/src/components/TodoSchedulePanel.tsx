@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BellRing, Calendar, CheckCircle2, Circle, Plus, StickyNote, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { ConfirmDialog } from './MindoraDialog';
-import { SearchInput } from './ui';
+import { MindoraSelect, SearchInput } from './ui';
 
 export interface UserTodo {
   id: string;
@@ -180,16 +180,17 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-[11px] font-semibold text-[#777A91]">Priority</label>
-            <select
+            <label className="block text-[11px] font-semibold text-[#777A91] mb-1">Priority</label>
+            <MindoraSelect
+              ariaLabel="Task priority"
               value={priority}
-              onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high')}
-              className="mt-1 h-9 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-2.5 text-xs outline-none transition focus:border-[#5146C8] focus:bg-white"
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
+              onChange={(v) => setPriority(v as 'low' | 'medium' | 'high')}
+              options={[
+                { value: 'low', label: 'Low' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'high', label: 'High' },
+              ]}
+            />
           </div>
           <div className="flex items-end md:col-span-2">
             <button

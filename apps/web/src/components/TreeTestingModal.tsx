@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BarChart3, CheckCircle2, ChevronRight, FolderTree, Play, RotateCcw, X } from 'lucide-react';
 import type { BoardObject } from '@mirro/shared';
+import { MindoraSelect } from './ui';
 
 interface TreeNode {
   id: string;
@@ -254,18 +255,19 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
               />
             </div>
             <div>
-              <label className="block font-semibold text-[#17182D]">Expected Target Node</label>
-              <select
+              <label className="block font-semibold text-[#17182D] mb-1">Expected Target Node</label>
+              <MindoraSelect
+                ariaLabel="Expected Target Node"
                 value={correctNodeId}
-                onChange={(e) => setCorrectNodeId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2 text-xs outline-none"
-              >
-                <option value="payment-history">Payments → Payment History & Receipts</option>
-                <option value="pay-now">Payments → Make a Payment</option>
-                <option value="loan-status">My Loans → Application Status</option>
-                <option value="kyc">Documents → ID & KYC Verification</option>
-                <option value="security">Profile → Password & 2FA</option>
-              </select>
+                onChange={setCorrectNodeId}
+                options={[
+                  { value: 'payment-history', label: 'Payments → Payment History & Receipts' },
+                  { value: 'pay-now', label: 'Payments → Make a Payment' },
+                  { value: 'loan-status', label: 'My Loans → Application Status' },
+                  { value: 'kyc', label: 'Documents → ID & KYC Verification' },
+                  { value: 'security', label: 'Profile → Password & 2FA' },
+                ]}
+              />
             </div>
             {runs.length > 0 && (
               <div className="flex items-center justify-between rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2">

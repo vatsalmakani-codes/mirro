@@ -138,7 +138,7 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
   };
 
   return (
-    <div className="fixed bottom-5 left-5 z-40">
+    <div className="fixed bottom-5 right-5 z-40">
       {!open ? (
         <button
           onClick={() => setOpen(true)}

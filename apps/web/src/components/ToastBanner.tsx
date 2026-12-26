@@ -42,7 +42,7 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) =>
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 max-w-sm animate-pop-in"
+      className="fixed top-20 right-5 z-50 max-w-sm animate-pop-in"
     >
       <div className={`studio-panel relative overflow-hidden rounded-2xl p-4 shadow-xl ${styles[toast.kind]}`}>
         <div className="flex items-start gap-3">

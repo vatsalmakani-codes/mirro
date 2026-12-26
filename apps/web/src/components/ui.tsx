@@ -1,6 +1,97 @@
-import React from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Loader2, Search, X } from 'lucide-react';
 import { MindoraLogo } from './MindoraLogo';
+
+export interface SelectOption<T extends string = string> {
+  value: T;
+  label: string;
+}
+
+interface MindoraSelectProps<T extends string = string> {
+  value: T;
+  onChange: (value: T) => void;
+  options: SelectOption<T>[];
+  ariaLabel?: string;
+  className?: string;
+  size?: 'sm' | 'md';
+}
+
+export function MindoraSelect<T extends string = string>({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+  className = '',
+  size = 'md',
+}: MindoraSelectProps<T>) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const selected = options.find((o) => o.value === value) ?? options[0];
+  const heightCls = size === 'sm' ? 'h-8 px-2.5 text-[11px]' : 'h-10 px-3 text-xs';
+
+  return (
+    <div ref={ref} className={`relative ${className}`}>
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center justify-between gap-2 rounded-[10px] border border-[#E5E7F2] bg-white font-medium text-[#17182D] outline-none transition hover:border-[#5146C8]/60 focus:border-[#5146C8] focus:ring-2 focus:ring-[#5146C8]/15 ${heightCls}`}
+      >
+        <span className="truncate">{selected?.label}</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-[#777A91] transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+      {open && (
+        <div
+          role="listbox"
+          className="studio-panel absolute left-0 right-0 top-[calc(100%+4px)] z-50 min-w-[140px] rounded-[10px] p-1 animate-pop-in"
+        >
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              role="option"
+              aria-selected={opt.value === value}
+              onClick={() => {
+                onChange(opt.value);
+                setOpen(false);
+              }}
+              className={`flex w-full items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-xs font-medium transition ${
+                opt.value === value
+                  ? 'bg-[#E8E9FF] text-[#5146C8]'
+                  : 'text-[#17182D] hover:bg-[#F4F5FF]'
+              }`}
+            >
+              <span className="truncate">{opt.label}</span>
+              {opt.value === value && <Check className="h-3.5 w-3.5 shrink-0 text-[#5146C8]" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export const SplashScreen: React.FC<{ message?: string }> = ({
   message = 'Ideas become better together.',

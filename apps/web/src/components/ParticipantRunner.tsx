@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, ChevronRight, Plus, RotateCcw } from 'lucide-react';
 import { apiFetch } from '../api';
+import { MindoraSelect } from './ui';
 
 interface TreeNode {
   id: string;
@@ -193,21 +194,19 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7F2] bg-[#F4F5FF]/60 px-4 py-3 text-xs"
                 >
                   <span className="font-semibold text-[#17182D]">{card.label}</span>
-                  <select
-                    aria-label={`Category for ${card.label}`}
+                  <MindoraSelect
+                    size="sm"
+                    ariaLabel={`Category for ${card.label}`}
                     value={placements[card.id] ?? ''}
-                    onChange={(e) =>
-                      setPlacements((prev) => ({ ...prev, [card.id]: e.target.value }))
+                    onChange={(val) =>
+                      setPlacements((prev) => ({ ...prev, [card.id]: val }))
                     }
-                    className="rounded-lg border border-[#E5E7F2] bg-white px-2.5 py-1.5 text-xs"
-                  >
-                    <option value="">Select category...</option>
-                    {categories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: 'Select category...' },
+                      ...categories.map((cat) => ({ value: cat, label: cat })),
+                    ]}
+                    className="w-48"
+                  />
                 </div>
               ))}
             </div>

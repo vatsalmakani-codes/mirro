@@ -58,7 +58,7 @@ import { MindoraLogo } from './components/MindoraLogo';
 import { ProductGuide } from './components/ProductGuide';
 import { ProfileModal, type ProfileUser } from './components/ProfileModal';
 import { ConfirmDialog, PromptDialog } from './components/MindoraDialog';
-import { SearchInput, SplashScreen } from './components/ui';
+import { CardSkeletonGrid, MindoraSelect, SearchInput, SplashScreen } from './components/ui';
 import { useBoardSync } from './yjs/useBoardSync';
 import { useDismissible } from './hooks/useDismissible';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
@@ -537,19 +537,22 @@ function BoardView({
           </button>
 
           {canAdmin(role) && (
-            <div className="flex items-center gap-1 pl-1 border-l border-[#E5E7F2]">
-              <select
+            <div className="flex items-center gap-1.5 pl-1.5 border-l border-[#E5E7F2]">
+              <MindoraSelect
+                size="sm"
+                ariaLabel="Share link role"
                 value={shareRole}
-                onChange={(e) => setShareRole(e.target.value as 'editor' | 'commenter' | 'viewer')}
-                className="rounded-lg border border-[#E5E7F2] bg-[#F4F5FF] px-2 py-1 text-xs text-[#17182D]"
-              >
-                <option value="editor">Editor</option>
-                <option value="commenter">Commenter</option>
-                <option value="viewer">Viewer</option>
-              </select>
+                onChange={(v) => setShareRole(v as 'editor' | 'commenter' | 'viewer')}
+                options={[
+                  { value: 'editor', label: 'Editor' },
+                  { value: 'commenter', label: 'Commenter' },
+                  { value: 'viewer', label: 'Viewer' },
+                ]}
+                className="w-28"
+              />
               <button
                 onClick={handleCreateShareLink}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4439B0]"
+                className="mindora-btn-primary inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-xs font-semibold"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 Share
@@ -958,6 +961,7 @@ export function App() {
   const [showProfile, setShowProfile] = useState(false);
   const [showWsMenu, setShowWsMenu] = useState(false);
   const [deleteBoardTarget, setDeleteBoardTarget] = useState<string | null>(null);
+  const [boardsLoading, setBoardsLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'recent' | 'name'>('recent');
   const wsMenuRef = useRef<HTMLDivElement | null>(null);
   const notifsMenuRef = useRef<HTMLDivElement | null>(null);
@@ -970,6 +974,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
     localStorage.setItem('mirro_theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
@@ -1033,9 +1038,14 @@ export function App() {
         setWorkspaces(res.workspaces);
         if (res.workspaces.length > 0 && !activeWorkspaceId) {
           setActiveWorkspaceId(res.workspaces[0].id);
+        } else if (res.workspaces.length === 0) {
+          setBoardsLoading(false);
         }
       })
-      .catch(console.error);
+      .catch((err) => {
+        console.error(err);
+        setBoardsLoading(false);
+      });
 
     apiFetch<{ notifications: NotificationItem[] }>('/api/notifications')
       .then((res) => setNotifications(res.notifications))
@@ -1044,9 +1054,11 @@ export function App() {
 
   useEffect(() => {
     if (!user || !activeWorkspaceId) return;
+    setBoardsLoading(true);
     apiFetch<{ boards: BoardSummary[] }>(`/api/workspaces/${activeWorkspaceId}/boards`)
       .then((res) => setBoards(res.boards))
-      .catch(console.error);
+      .catch(console.error)
+      .finally(() => setBoardsLoading(false));
   }, [user, activeWorkspaceId]);
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -1373,7 +1385,7 @@ export function App() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 lg:p-6">
         {dashboardTab === 'research' ? (
           <ResearchStudio
             workspaceId={activeWorkspaceId}
@@ -1391,7 +1403,7 @@ export function App() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="font-editorial text-3xl text-[#17182D]">
+            <h1 className="font-editorial text-2xl sm:text-3xl text-[#17182D]">
               {timeGreeting}, {user.name.split(' ')[0]}
             </h1>
             <p className="text-xs text-[#777A91]">
@@ -1407,18 +1419,19 @@ export function App() {
               ariaLabel="Filter boards"
               className="w-48"
             />
-            <select
-              aria-label="Sort boards"
+            <MindoraSelect
+              ariaLabel="Sort boards"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'recent' | 'name')}
-              className="h-9 rounded-xl border border-[#E5E7F2] bg-white px-2.5 text-xs font-medium text-[#17182D]"
-            >
-              <option value="recent">Recently updated</option>
-              <option value="name">Alphabetical</option>
-            </select>
+              onChange={(v) => setSortBy(v as 'recent' | 'name')}
+              options={[
+                { value: 'recent', label: 'Recently updated' },
+                { value: 'name', label: 'Alphabetical' },
+              ]}
+              className="w-40"
+            />
             <button
               onClick={() => setShowTemplateModal(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 text-xs font-semibold text-white transition hover:bg-[#4439B0]"
+              className="mindora-btn-primary inline-flex h-10 items-center gap-1.5 rounded-[10px] px-4 text-xs font-semibold"
             >
               <Plus className="h-4 w-4" />
               New Board
@@ -1426,8 +1439,12 @@ export function App() {
           </div>
         </div>
 
-        {boards.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-[#E5E7F2] bg-white p-8 text-center animate-fade-up">
+        {boardsLoading ? (
+          <div className="mt-5">
+            <CardSkeletonGrid count={6} />
+          </div>
+        ) : boards.length === 0 ? (
+          <div className="mt-5 rounded-[14px] border border-[#E5E7F2] bg-white p-6 text-center animate-fade-up">
             <h2 className="font-editorial text-2xl text-[#17182D]">
               Welcome to your workspace, {user.name}
             </h2>

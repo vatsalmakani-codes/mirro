@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, getToken } from '../api';
 import { ConfirmDialog } from './MindoraDialog';
-import { SearchInput } from './ui';
+import { CardSkeletonGrid, MindoraSelect, SearchInput } from './ui';
 
 export interface ResearchStudySummary {
   id: string;
@@ -232,11 +232,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {[1, 2].map((i) => (
-            <div key={i} className="h-32 animate-pulse rounded-2xl border border-[#E5E7F2] bg-white" />
-          ))}
-        </div>
+        <CardSkeletonGrid count={3} />
       ) : studies.length === 0 ? (
         <div className="rounded-2xl border border-[#E5E7F2] bg-white p-8 text-center">
           <h3 className="font-editorial text-2xl text-[#17182D]">No research studies yet</h3>
@@ -500,16 +496,17 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
               {studyType === 'card_sorting' ? (
                 <>
                   <div>
-                    <label className="block font-semibold">Sorting mode</label>
-                    <select
+                    <label className="block font-semibold mb-1">Sorting mode</label>
+                    <MindoraSelect
+                      ariaLabel="Sorting mode"
                       value={mode}
-                      onChange={(e) => setMode(e.target.value as 'open' | 'closed' | 'hybrid')}
-                      className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2"
-                    >
-                      <option value="open">Open (Participants create categories)</option>
-                      <option value="closed">Closed (Predefined categories)</option>
-                      <option value="hybrid">Hybrid (Predefined + create own)</option>
-                    </select>
+                      onChange={(v) => setMode(v as 'open' | 'closed' | 'hybrid')}
+                      options={[
+                        { value: 'open', label: 'Open (Participants create categories)' },
+                        { value: 'closed', label: 'Closed (Predefined categories)' },
+                        { value: 'hybrid', label: 'Hybrid (Predefined + create own)' },
+                      ]}
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -546,18 +543,19 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold">Expected destination</label>
-                    <select
+                    <label className="block font-semibold mb-1">Expected destination</label>
+                    <MindoraSelect
+                      ariaLabel="Expected destination"
                       value={correctNodeId}
-                      onChange={(e) => setCorrectNodeId(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2"
-                    >
-                      <option value="payment-history">Payments → Payment History &amp; Receipts</option>
-                      <option value="pay-now">Payments → Make a Payment</option>
-                      <option value="loan-status">My Loans → Application Status</option>
-                      <option value="kyc">Documents → ID &amp; KYC Verification</option>
-                      <option value="security">Profile → Password &amp; 2FA</option>
-                    </select>
+                      onChange={setCorrectNodeId}
+                      options={[
+                        { value: 'payment-history', label: 'Payments → Payment History & Receipts' },
+                        { value: 'pay-now', label: 'Payments → Make a Payment' },
+                        { value: 'loan-status', label: 'My Loans → Application Status' },
+                        { value: 'kyc', label: 'Documents → ID & KYC Verification' },
+                        { value: 'security', label: 'Profile → Password & 2FA' },
+                      ]}
+                    />
                   </div>
                 </>
               )}
