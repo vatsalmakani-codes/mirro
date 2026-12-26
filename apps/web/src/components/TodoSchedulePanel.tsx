@@ -121,15 +121,15 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
   const priorityBadge: Record<UserTodo['priority'], string> = {
     high: 'bg-rose-500/15 text-rose-700',
     medium: 'bg-amber-500/15 text-amber-800',
-    low: 'bg-[#0D9488]/15 text-[#0D9488]',
+    low: 'bg-[#249B70]/15 text-[#249B70]',
   };
 
   return (
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-editorial text-3xl text-[#0F172A]">Personal To-Do, Schedule &amp; Notes</h1>
-          <p className="text-xs text-[#475569]">
+          <h1 className="font-editorial text-3xl text-[#17182D]">Personal To-Do, Schedule &amp; Notes</h1>
+          <p className="text-xs text-[#777A91]">
             Private reminders, research follow-ups, and personal workshop notes synced to your account.
           </p>
         </div>
@@ -141,13 +141,13 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
             ariaLabel="Search personal tasks"
             className="w-52"
           />
-          <div className="flex rounded-xl border border-[#E2E8F0] bg-white p-1 text-xs">
+          <div className="flex rounded-xl border border-[#E5E7F2] bg-white p-1 text-xs">
             {(['all', 'upcoming', 'completed'] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
                 className={`rounded-lg px-2.5 py-1 capitalize font-medium transition ${
-                  filter === f ? 'bg-[#0F172A] text-white' : 'text-[#475569] hover:bg-[#F1F5F9]'
+                  filter === f ? 'bg-[#17182D] text-white' : 'text-[#777A91] hover:bg-[#E8E9FF]'
                 }`}
               >
                 {f}
@@ -161,30 +161,30 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
       <form onSubmit={handleCreate} className="mindora-card rounded-2xl p-5">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="md:col-span-5">
-            <label className="block text-[11px] font-semibold text-[#475569]">Task or Reminder Title</label>
+            <label className="block text-[11px] font-semibold text-[#777A91]">Task or Reminder Title</label>
             <input
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Run Tree Test with 5 participants"
-              className="mt-1 h-9 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs outline-none transition focus:border-[#4F46E5] focus:bg-white"
+              className="mt-1 h-9 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 text-xs outline-none transition focus:border-[#5146C8] focus:bg-white"
             />
           </div>
           <div className="md:col-span-3">
-            <label className="block text-[11px] font-semibold text-[#475569]">Schedule Reminder</label>
+            <label className="block text-[11px] font-semibold text-[#777A91]">Schedule Reminder</label>
             <input
               type="datetime-local"
               value={dueLocal}
               onChange={(e) => setDueLocal(e.target.value)}
-              className="mt-1 h-9 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs outline-none transition focus:border-[#4F46E5] focus:bg-white"
+              className="mt-1 h-9 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 text-xs outline-none transition focus:border-[#5146C8] focus:bg-white"
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-[11px] font-semibold text-[#475569]">Priority</label>
+            <label className="block text-[11px] font-semibold text-[#777A91]">Priority</label>
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high')}
-              className="mt-1 h-9 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 text-xs outline-none transition focus:border-[#4F46E5] focus:bg-white"
+              className="mt-1 h-9 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-2.5 text-xs outline-none transition focus:border-[#5146C8] focus:bg-white"
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -202,13 +202,13 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
             </button>
           </div>
           <div className="md:col-span-12">
-            <label className="block text-[11px] font-semibold text-[#475569]">Personal Note (optional)</label>
+            <label className="block text-[11px] font-semibold text-[#777A91]">Personal Note (optional)</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Write private meeting notes, action items, or research observations..."
-              className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs outline-none transition focus:border-[#4F46E5] focus:bg-white"
+              className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2 text-xs outline-none transition focus:border-[#5146C8] focus:bg-white"
             />
           </div>
         </div>
@@ -218,16 +218,16 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
       {loading ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {[1, 2].map((n) => (
-            <div key={n} className="h-24 animate-pulse rounded-2xl border border-[#E2E8F0] bg-white/60" />
+            <div key={n} className="h-24 animate-pulse rounded-2xl border border-[#E5E7F2] bg-white/60" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E2E8F0] bg-white/60 p-10 text-center">
-          <StickyNote className="mx-auto h-7 w-7 text-[#475569]" />
-          <p className="mt-2 text-sm font-semibold text-[#0F172A]">
+        <div className="rounded-2xl border border-dashed border-[#E5E7F2] bg-white/60 p-10 text-center">
+          <StickyNote className="mx-auto h-7 w-7 text-[#777A91]" />
+          <p className="mt-2 text-sm font-semibold text-[#17182D]">
             {search.trim() ? 'No matching tasks found' : 'No personal tasks or notes yet'}
           </p>
-          <p className="mt-1 text-xs text-[#475569]">
+          <p className="mt-1 text-xs text-[#777A91]">
             {search.trim()
               ? 'Try another keyword or clear your search filter.'
               : 'Add a scheduled reminder or private note above to stay organized.'}
@@ -245,23 +245,23 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
               <button
                 onClick={() => void toggleComplete(t)}
                 aria-label={t.completed ? 'Mark as incomplete' : 'Mark as complete'}
-                className="mt-0.5 shrink-0 text-[#4F46E5] transition hover:scale-110"
+                className="mt-0.5 shrink-0 text-[#5146C8] transition hover:scale-110"
               >
-                {t.completed ? <CheckCircle2 className="h-5 w-5 text-[#0D9488]" /> : <Circle className="h-5 w-5" />}
+                {t.completed ? <CheckCircle2 className="h-5 w-5 text-[#249B70]" /> : <Circle className="h-5 w-5" />}
               </button>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`text-sm font-semibold text-[#0F172A] ${t.completed ? 'line-through' : ''}`}>
+                  <span className={`text-sm font-semibold text-[#17182D] ${t.completed ? 'line-through' : ''}`}>
                     {t.title}
                   </span>
                   <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${priorityBadge[t.priority]}`}>
                     {t.priority}
                   </span>
                 </div>
-                {t.notes && <p className="mt-1 text-xs leading-relaxed text-[#475569]">{t.notes}</p>}
+                {t.notes && <p className="mt-1 text-xs leading-relaxed text-[#777A91]">{t.notes}</p>}
                 {t.due_at && (
-                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569]">
-                    {t.reminded ? <BellRing className="h-3 w-3 text-[#4F46E5]" /> : <Calendar className="h-3 w-3" />}
+                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#F4F5FF] px-2 py-1 text-[11px] font-medium text-[#777A91]">
+                    {t.reminded ? <BellRing className="h-3 w-3 text-[#5146C8]" /> : <Calendar className="h-3 w-3" />}
                     <span>{new Date(t.due_at).toLocaleString()}</span>
                   </div>
                 )}
@@ -269,7 +269,7 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
               <button
                 onClick={() => setDeleteId(t.id)}
                 aria-label="Delete task"
-                className="rounded-lg p-1.5 text-[#475569] transition hover:bg-rose-50 hover:text-rose-700"
+                className="rounded-lg p-1.5 text-[#777A91] transition hover:bg-rose-50 hover:text-rose-700"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

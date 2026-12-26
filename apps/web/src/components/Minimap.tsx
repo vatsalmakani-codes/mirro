@@ -49,7 +49,7 @@ export const Minimap: React.FC<MinimapProps> = ({ objects, pan, zoom, onPanTo })
         width={width}
         height={height}
         onClick={handleClick}
-        className="cursor-pointer rounded-lg bg-[#F8FAFC]"
+        className="cursor-pointer rounded-lg bg-[#F4F5FF]"
       >
         {objects.map((o) => {
           if (o.type === 'connector') return null;
@@ -61,8 +61,8 @@ export const Minimap: React.FC<MinimapProps> = ({ objects, pan, zoom, onPanTo })
               width={Math.max(2, o.w * scale)}
               height={Math.max(2, o.h * scale)}
               rx={1.5}
-              fill={o.type === 'frame' ? '#E2E8F0' : o.color || '#FDE047'}
-              stroke="#0F172A"
+              fill={o.type === 'frame' ? '#E5E7F2' : o.color || '#FDE047'}
+              stroke="#17182D"
               strokeOpacity={0.2}
               strokeWidth={0.5}
             />
@@ -74,7 +74,7 @@ export const Minimap: React.FC<MinimapProps> = ({ objects, pan, zoom, onPanTo })
           width={Math.max(8, viewW * scale)}
           height={Math.max(8, viewH * scale)}
           fill="rgba(217, 78, 40, 0.08)"
-          stroke="#4F46E5"
+          stroke="#5146C8"
           strokeWidth={1.25}
           rx={2}
         />

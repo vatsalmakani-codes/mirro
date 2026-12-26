@@ -224,15 +224,15 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+      <div className="w-full max-w-lg rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
           <div className="flex items-center gap-2">
-            <FolderTree className="h-5 w-5 text-[#4F46E5]" />
-            <h2 className="font-editorial text-2xl text-[#0F172A]">UX Tree Testing Studio</h2>
+            <FolderTree className="h-5 w-5 text-[#5146C8]" />
+            <h2 className="font-editorial text-2xl text-[#17182D]">UX Tree Testing Studio</h2>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9]"
+            className="rounded-lg p-1 text-[#777A91] hover:bg-[#E8E9FF]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -240,25 +240,25 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
 
         {mode === 'setup' && (
           <div className="mt-4 space-y-4 text-xs">
-            <p className="text-[#475569]">
+            <p className="text-[#777A91]">
               100% Free Optimal Workshop-style Tree Testing: measure participant Right % vs Wrong %,
               directness, and time-to-completion, or draw the full IA tree on your canvas.
             </p>
             <div>
-              <label className="block font-semibold text-[#0F172A]">Participant Task</label>
+              <label className="block font-semibold text-[#17182D]">Participant Task</label>
               <input
                 autoFocus
                 value={taskPrompt}
                 onChange={(e) => setTaskPrompt(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs outline-none focus:border-[#4F46E5] focus:bg-white"
+                className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2 text-xs outline-none focus:border-[#5146C8] focus:bg-white"
               />
             </div>
             <div>
-              <label className="block font-semibold text-[#0F172A]">Expected Target Node</label>
+              <label className="block font-semibold text-[#17182D]">Expected Target Node</label>
               <select
                 value={correctNodeId}
                 onChange={(e) => setCorrectNodeId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs outline-none"
+                className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2 text-xs outline-none"
               >
                 <option value="payment-history">Payments → Payment History & Receipts</option>
                 <option value="pay-now">Payments → Make a Payment</option>
@@ -268,9 +268,9 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
               </select>
             </div>
             {runs.length > 0 && (
-              <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#0F172A]">
-                  <BarChart3 className="h-3.5 w-3.5 text-[#0D9488]" />
+              <div className="flex items-center justify-between rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#17182D]">
+                  <BarChart3 className="h-3.5 w-3.5 text-[#249B70]" />
                   {runs.length} recorded run(s): {rightPct}% Right · {wrongPct}% Wrong
                 </span>
                 <button
@@ -278,7 +278,7 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
                     setRuns([]);
                     localStorage.removeItem('mirro_tree_runs');
                   }}
-                  className="text-[11px] text-[#4F46E5] hover:underline"
+                  className="text-[11px] text-[#5146C8] hover:underline"
                 >
                   Clear
                 </button>
@@ -287,13 +287,13 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
             <div className="flex gap-2">
               <button
                 onClick={handleDrawTreeOnCanvas}
-                className="flex-1 rounded-xl border border-[#E2E8F0] py-2.5 font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
+                className="flex-1 rounded-xl border border-[#E5E7F2] py-2.5 font-semibold text-[#17182D] hover:bg-[#E8E9FF]"
               >
                 Draw IA Tree on Canvas
               </button>
               <button
                 onClick={startTest}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#4F46E5] py-2.5 font-semibold text-white hover:bg-[#4338CA]"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#5146C8] py-2.5 font-semibold text-white hover:bg-[#4439B0]"
               >
                 <Play className="h-3.5 w-3.5" />
                 Start Participant Test
@@ -304,17 +304,17 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
 
         {mode === 'testing' && (
           <div className="mt-4 space-y-4 text-xs">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-              <div className="font-semibold text-[#0F172A]">Task:</div>
-              <p className="mt-0.5 text-[#475569]">{taskPrompt}</p>
+            <div className="rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-3">
+              <div className="font-semibold text-[#17182D]">Task:</div>
+              <p className="mt-0.5 text-[#777A91]">{taskPrompt}</p>
             </div>
 
             <div className="flex items-center justify-between">
-              <div className="flex flex-wrap items-center gap-1 text-[11px] text-[#475569]">
+              <div className="flex flex-wrap items-center gap-1 text-[11px] text-[#777A91]">
                 {path.map((p, idx) => (
                   <React.Fragment key={p.id}>
                     {idx > 0 && <ChevronRight className="h-3 w-3" />}
-                    <span className={idx === path.length - 1 ? 'font-semibold text-[#0F172A]' : ''}>
+                    <span className={idx === path.length - 1 ? 'font-semibold text-[#17182D]' : ''}>
                       {p.label}
                     </span>
                   </React.Fragment>
@@ -323,7 +323,7 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
               {path.length > 1 && (
                 <button
                   onClick={handleBacktrack}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4F46E5] hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5146C8] hover:underline"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Back
@@ -336,10 +336,10 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
                 <button
                   key={child.id}
                   onClick={() => handleSelectChild(child)}
-                  className="flex w-full items-center justify-between rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left font-medium text-[#0F172A] transition hover:border-[#4F46E5] hover:bg-[#F8FAFC]"
+                  className="flex w-full items-center justify-between rounded-xl border border-[#E5E7F2] bg-white px-3.5 py-2.5 text-left font-medium text-[#17182D] transition hover:border-[#5146C8] hover:bg-[#F4F5FF]"
                 >
                   <span>{child.label}</span>
-                  <ChevronRight className="h-3.5 w-3.5 text-[#475569]" />
+                  <ChevronRight className="h-3.5 w-3.5 text-[#777A91]" />
                 </button>
               ))}
             </div>
@@ -349,30 +349,30 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
         {mode === 'results' && (
           <div className="mt-4 space-y-4 text-xs">
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-center">
-                <div className="text-[11px] text-[#475569]">Right / Wrong</div>
-                <div className="mt-1 font-mono-tech text-sm font-bold text-[#0D9488]">
+              <div className="rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-3 text-center">
+                <div className="text-[11px] text-[#777A91]">Right / Wrong</div>
+                <div className="mt-1 font-mono-tech text-sm font-bold text-[#249B70]">
                   {rightPct}% / {wrongPct}%
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-center">
-                <div className="text-[11px] text-[#475569]">Directness</div>
-                <div className="mt-1 font-mono-tech text-sm font-bold text-[#0F172A]">
+              <div className="rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-3 text-center">
+                <div className="text-[11px] text-[#777A91]">Directness</div>
+                <div className="mt-1 font-mono-tech text-sm font-bold text-[#17182D]">
                   {directPct}%
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-center">
-                <div className="text-[11px] text-[#475569]">Time ({runs.length} runs)</div>
-                <div className="mt-1 font-mono-tech text-sm font-bold text-[#0F172A]">
+              <div className="rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-3 text-center">
+                <div className="text-[11px] text-[#777A91]">Time ({runs.length} runs)</div>
+                <div className="mt-1 font-mono-tech text-sm font-bold text-[#17182D]">
                   {(elapsedMs / 1000).toFixed(1)}s
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-              <div className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
+            <div className="rounded-xl border border-[#E5E7F2] bg-white p-3">
+              <div className="flex items-center gap-1.5 font-semibold text-[#17182D]">
                 <CheckCircle2
-                  className={`h-4 w-4 ${isSuccess ? 'text-[#0D9488]' : 'text-rose-600'}`}
+                  className={`h-4 w-4 ${isSuccess ? 'text-[#249B70]' : 'text-rose-600'}`}
                 />
                 This run: {isSuccess ? 'Correct' : 'Wrong'} — Picked "{pickedNode?.label}"
               </div>
@@ -381,13 +381,13 @@ export const TreeTestingModal: React.FC<TreeTestingModalProps> = ({
             <div className="flex justify-end gap-2">
               <button
                 onClick={startTest}
-                className="rounded-xl border border-[#E2E8F0] px-3.5 py-2 font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                className="rounded-xl border border-[#E5E7F2] px-3.5 py-2 font-medium text-[#17182D] hover:bg-[#F4F5FF]"
               >
                 Run Next Participant
               </button>
               <button
                 onClick={handlePostToBoard}
-                className="rounded-xl bg-[#4F46E5] px-4 py-2 font-semibold text-white hover:bg-[#4338CA]"
+                className="rounded-xl bg-[#5146C8] px-4 py-2 font-semibold text-white hover:bg-[#4439B0]"
               >
                 Insert Report on Canvas
               </button>

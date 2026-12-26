@@ -97,25 +97,25 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-xl rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+      <div className="w-full max-w-xl rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
           <div className="flex items-center gap-2">
-            <HelpCircle className="h-5 w-5 text-[#4F46E5]" />
-            <h2 className="font-editorial text-2xl text-[#0F172A]">Mindora Guide & Help</h2>
+            <HelpCircle className="h-5 w-5 text-[#5146C8]" />
+            <h2 className="font-editorial text-2xl text-[#17182D]">Mindora Guide & Help</h2>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+            className="rounded-lg p-1 text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-3 flex gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 text-xs">
+        <div className="mt-3 flex gap-1.5 rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-1 text-xs">
           <button
             onClick={() => setTab('tour')}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
-              tab === 'tour' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569]'
+              tab === 'tour' ? 'bg-white text-[#17182D] shadow-xs' : 'text-[#777A91]'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
@@ -124,7 +124,7 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
           <button
             onClick={() => setTab('faq')}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
-              tab === 'faq' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569]'
+              tab === 'faq' ? 'bg-white text-[#17182D] shadow-xs' : 'text-[#777A91]'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -133,7 +133,7 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
           <button
             onClick={() => setTab('shortcuts')}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
-              tab === 'shortcuts' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569]'
+              tab === 'shortcuts' ? 'bg-white text-[#17182D] shadow-xs' : 'text-[#777A91]'
             }`}
           >
             <Keyboard className="h-3.5 w-3.5" />
@@ -143,18 +143,18 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
 
         {tab === 'tour' && (
           <div className="mt-4 space-y-4">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-              <div className="font-mono-tech text-[11px] text-[#4F46E5]">
+            <div className="rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-4">
+              <div className="font-mono-tech text-[11px] text-[#5146C8]">
                 STEP {step + 1} OF {TOUR_STEPS.length}
               </div>
-              <h3 className="mt-1 text-base font-semibold text-[#0F172A]">
+              <h3 className="mt-1 text-base font-semibold text-[#17182D]">
                 {TOUR_STEPS[step].title}
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#475569]">
+              <p className="mt-2 text-xs leading-relaxed text-[#777A91]">
                 {TOUR_STEPS[step].body}
               </p>
-              <div className="mt-3 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[11px] text-[#0F172A]">
-                <span className="font-semibold text-[#0D9488]">Pro Tip: </span>
+              <div className="mt-3 rounded-lg border border-[#E5E7F2] bg-white px-3 py-2 text-[11px] text-[#17182D]">
+                <span className="font-semibold text-[#249B70]">Pro Tip: </span>
                 {TOUR_STEPS[step].tip}
               </div>
             </div>
@@ -163,7 +163,7 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
               <button
                 disabled={step === 0}
                 onClick={() => setStep((s) => Math.max(0, s - 1))}
-                className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#E5E7F2] px-3 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#F4F5FF] disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Back
@@ -174,7 +174,7 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
                     key={idx}
                     onClick={() => setStep(idx)}
                     className={`h-1.5 rounded-full transition-all ${
-                      idx === step ? 'w-5 bg-[#4F46E5]' : 'w-1.5 bg-[#E2E8F0]'
+                      idx === step ? 'w-5 bg-[#5146C8]' : 'w-1.5 bg-[#E5E7F2]'
                     }`}
                   />
                 ))}
@@ -182,7 +182,7 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
               {step < TOUR_STEPS.length - 1 ? (
                 <button
                   onClick={() => setStep((s) => Math.min(TOUR_STEPS.length - 1, s + 1))}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#4F46E5] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4338CA]"
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#5146C8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4439B0]"
                 >
                   Next
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -190,7 +190,7 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
               ) : (
                 <button
                   onClick={onClose}
-                  className="rounded-xl bg-[#0D9488] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                  className="rounded-xl bg-[#249B70] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
                 >
                   Start Creating
                 </button>
@@ -202,19 +202,19 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
         {tab === 'faq' && (
           <div className="mt-4 space-y-3">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#475569]" />
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#777A91]" />
               <input
                 value={faqQuery}
                 onChange={(e) => setFaqQuery(e.target.value)}
                 placeholder="Search questions or issues..."
-                className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] pl-8 pr-3 py-2 text-xs outline-none focus:border-[#4F46E5] focus:bg-white"
+                className="w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] pl-8 pr-3 py-2 text-xs outline-none focus:border-[#5146C8] focus:bg-white"
               />
             </div>
             <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
               {filteredFaqs.map((item, idx) => (
-                <div key={idx} className="rounded-xl border border-[#E2E8F0] bg-white p-3 text-xs">
-                  <div className="font-semibold text-[#0F172A]">{item.q}</div>
-                  <p className="mt-1 leading-relaxed text-[#475569]">{item.a}</p>
+                <div key={idx} className="rounded-xl border border-[#E5E7F2] bg-white p-3 text-xs">
+                  <div className="font-semibold text-[#17182D]">{item.q}</div>
+                  <p className="mt-1 leading-relaxed text-[#777A91]">{item.a}</p>
                 </div>
               ))}
             </div>
@@ -222,17 +222,17 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
         )}
 
         {tab === 'shortcuts' && (
-          <div className="mt-4 max-h-72 overflow-y-auto rounded-xl border border-[#E2E8F0]">
+          <div className="mt-4 max-h-72 overflow-y-auto rounded-xl border border-[#E5E7F2]">
             <table className="w-full text-left text-xs">
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E5E7F2]">
                 {SHORTCUTS.map(([key, desc]) => (
                   <tr key={key}>
                     <td className="px-3.5 py-2">
-                      <kbd className="font-mono-tech rounded bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium text-[#0F172A]">
+                      <kbd className="font-mono-tech rounded bg-[#E8E9FF] px-2 py-0.5 text-[11px] font-medium text-[#17182D]">
                         {key}
                       </kbd>
                     </td>
-                    <td className="px-3.5 py-2 text-[#475569]">{desc}</td>
+                    <td className="px-3.5 py-2 text-[#777A91]">{desc}</td>
                   </tr>
                 ))}
               </tbody>

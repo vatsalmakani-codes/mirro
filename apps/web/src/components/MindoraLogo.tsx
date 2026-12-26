@@ -24,8 +24,8 @@ export const MindoraLogo: React.FC<MindoraLogoProps> = ({
       >
         <defs>
           <linearGradient id="mindoraMarkGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#4F46E5" />
-            <stop offset="100%" stopColor="#7C3AED" />
+            <stop offset="0%" stopColor="#5146C8" />
+            <stop offset="100%" stopColor="#8585F5" />
           </linearGradient>
         </defs>
         <rect width="40" height="40" rx="12" fill="url(#mindoraMarkGrad)" />
@@ -36,13 +36,13 @@ export const MindoraLogo: React.FC<MindoraLogoProps> = ({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="29.5" cy="13.5" r="2.75" fill="#5EEAD4" />
+        <circle cx="29.5" cy="13.5" r="2.75" fill="#C7C9FF" />
         <circle cx="29.5" cy="26.5" r="2.75" fill="#FFFFFF" />
         <path d="M29.5 16.5V23.5" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" />
       </svg>
       {showText && (
-        <span className={`font-editorial tracking-tight text-[#0F172A] ${textSize}`}>
-          Mindora
+        <span className={`font-editorial tracking-tight text-[#17182D] ${textSize}`}>
+          mindora<span className="text-[#5146C8]">.</span>
         </span>
       )}
     </span>

@@ -207,8 +207,8 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-editorial text-3xl text-[#0F172A]">UX Research Studio</h2>
-          <p className="text-xs text-[#475569]">
+          <h2 className="font-editorial text-3xl text-[#17182D]">UX Research Studio</h2>
+          <p className="text-xs text-[#777A91]">
             Run participant-based Card Sorting &amp; Tree Testing studies with transparent analytics
             and CSV/JSON exports.
           </p>
@@ -223,7 +223,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
           />
           <button
             onClick={() => setShowCreate(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white transition hover:bg-[#4338CA]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 text-xs font-semibold text-white transition hover:bg-[#4439B0]"
           >
             <Plus className="h-4 w-4" />
             New Research Study
@@ -234,32 +234,32 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
       {loading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {[1, 2].map((i) => (
-            <div key={i} className="h-32 animate-pulse rounded-2xl border border-[#E2E8F0] bg-white" />
+            <div key={i} className="h-32 animate-pulse rounded-2xl border border-[#E5E7F2] bg-white" />
           ))}
         </div>
       ) : studies.length === 0 ? (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center">
-          <h3 className="font-editorial text-2xl text-[#0F172A]">No research studies yet</h3>
-          <p className="mx-auto mt-1 max-w-md text-xs text-[#475569]">
+        <div className="rounded-2xl border border-[#E5E7F2] bg-white p-8 text-center">
+          <h3 className="font-editorial text-2xl text-[#17182D]">No research studies yet</h3>
+          <p className="mx-auto mt-1 max-w-md text-xs text-[#777A91]">
             Create a Card Sorting or Tree Testing study to collect real participant navigation data.
           </p>
           <button
             onClick={() => setShowCreate(true)}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white"
           >
             <Plus className="h-4 w-4" />
             Create First Study
           </button>
         </div>
       ) : filteredStudies.length === 0 ? (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center">
-          <h3 className="text-sm font-semibold text-[#0F172A]">No matching research studies</h3>
-          <p className="mt-1 text-xs text-[#475569]">
+        <div className="rounded-2xl border border-[#E5E7F2] bg-white p-8 text-center">
+          <h3 className="text-sm font-semibold text-[#17182D]">No matching research studies</h3>
+          <p className="mt-1 text-xs text-[#777A91]">
             We couldn&apos;t find any study matching &ldquo;{studySearch}&rdquo;.
           </p>
           <button
             onClick={() => setStudySearch('')}
-            className="mt-3 rounded-xl border border-[#E2E8F0] px-3.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+            className="mt-3 rounded-xl border border-[#E5E7F2] px-3.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
           >
             Clear search
           </button>
@@ -269,45 +269,45 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
           {filteredStudies.map((s) => (
             <div
               key={s.id}
-              className="rounded-2xl border border-[#E2E8F0] bg-white p-5 transition hover:border-[#4F46E5]/50 hover:shadow-sm"
+              className="rounded-2xl border border-[#E5E7F2] bg-white p-5 transition hover:border-[#5146C8]/50 hover:shadow-sm"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
                   {s.type === 'card_sorting' ? (
-                    <Layers className="h-4 w-4 text-[#4F46E5]" />
+                    <Layers className="h-4 w-4 text-[#5146C8]" />
                   ) : (
-                    <FolderTree className="h-4 w-4 text-[#0D9488]" />
+                    <FolderTree className="h-4 w-4 text-[#249B70]" />
                   )}
-                  <span className="font-semibold text-[#0F172A]">{s.title}</span>
+                  <span className="font-semibold text-[#17182D]">{s.title}</span>
                 </div>
-                <span className="font-mono-tech rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[10px] uppercase text-[#475569]">
+                <span className="font-mono-tech rounded-md bg-[#E8E9FF] px-2 py-0.5 text-[10px] uppercase text-[#777A91]">
                   {s.type === 'card_sorting' ? `${s.mode} sort` : 'tree test'}
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center justify-between text-xs text-[#475569]">
+              <div className="mt-3 flex items-center justify-between text-xs text-[#777A91]">
                 <span className="font-mono-tech">{s.response_count} participant response(s)</span>
                 <span>{new Date(s.created_at).toLocaleDateString()}</span>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] pt-3 text-xs">
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E5E7F2] pt-3 text-xs">
                 <button
                   onClick={() => void handleCopyLink(s)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7F2] px-2.5 py-1.5 font-medium text-[#17182D] hover:bg-[#E8E9FF]"
                 >
-                  {copiedId === s.id ? <Check className="h-3.5 w-3.5 text-[#0D9488]" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedId === s.id ? <Check className="h-3.5 w-3.5 text-[#249B70]" /> : <Copy className="h-3.5 w-3.5" />}
                   {copiedId === s.id ? 'Copied' : 'Participant Link'}
                 </button>
                 <button
                   onClick={() => void handleViewAnalytics(s.id)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#0F172A] px-2.5 py-1.5 font-medium text-white hover:opacity-90"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#17182D] px-2.5 py-1.5 font-medium text-white hover:opacity-90"
                 >
                   <BarChart3 className="h-3.5 w-3.5" />
                   Analytics
                 </button>
                 <button
                   onClick={() => void handleExport(s.id, 'csv')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7F2] px-2.5 py-1.5 font-medium text-[#17182D] hover:bg-[#E8E9FF]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   CSV
@@ -315,7 +315,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                 <button
                   onClick={() => setDeleteTargetId(s.id)}
                   title="Delete study"
-                  className="ml-auto rounded-lg p-1.5 text-[#475569] hover:bg-rose-50 hover:text-rose-600"
+                  className="ml-auto rounded-lg p-1.5 text-[#777A91] hover:bg-rose-50 hover:text-rose-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -327,13 +327,13 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
 
       {/* Analytics Drawer/Card */}
       {analytics && (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm animate-fade-up">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+        <div className="rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-sm animate-fade-up">
+          <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
             <div>
-              <h3 className="font-editorial text-2xl text-[#0F172A]">
+              <h3 className="font-editorial text-2xl text-[#17182D]">
                 {analytics.study.title} — Analytics
               </h3>
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#777A91]">
                 Sample size: <span className="font-mono-tech font-semibold">{analytics.totalResponses}</span>{' '}
                 valid responses · {analytics.methodology}
               </p>
@@ -341,13 +341,13 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
             <div className="flex items-center gap-2">
               <button
                 onClick={() => void handleExport(analytics.study.id, 'json')}
-                className="rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium hover:bg-[#F1F5F9]"
+                className="rounded-lg border border-[#E5E7F2] px-2.5 py-1.5 text-xs font-medium hover:bg-[#E8E9FF]"
               >
                 Export JSON
               </button>
               <button
                 onClick={() => setAnalytics(null)}
-                className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9]"
+                className="rounded-lg p-1 text-[#777A91] hover:bg-[#E8E9FF]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -357,20 +357,20 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
           {analytics.cardAgreement && (
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#777A91]">
                   Card Category Agreement
                 </h4>
                 {analytics.cardAgreement.map((item) => (
-                  <div key={item.cardId} className="rounded-xl border border-[#E2E8F0] p-3 text-xs">
+                  <div key={item.cardId} className="rounded-xl border border-[#E5E7F2] p-3 text-xs">
                     <div className="flex items-center justify-between font-medium">
                       <span>{item.label}</span>
-                      <span className="font-mono-tech text-[#0D9488]">
+                      <span className="font-mono-tech text-[#249B70]">
                         {item.topCategory} ({item.agreementPct}%)
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E8E9FF]">
                       <div
-                        className="h-full bg-[#0D9488] transition-all"
+                        className="h-full bg-[#249B70] transition-all"
                         style={{ width: `${item.agreementPct}%` }}
                       />
                     </div>
@@ -378,21 +378,21 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                 ))}
               </div>
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#777A91]">
                   Top Co-Occurrence Pairs (Similarity)
                 </h4>
                 {analytics.similarityPairs?.length === 0 ? (
-                  <p className="text-xs text-[#475569]">Collect responses to see card similarity.</p>
+                  <p className="text-xs text-[#777A91]">Collect responses to see card similarity.</p>
                 ) : (
                   analytics.similarityPairs?.map((p, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-[#E5E7F2] px-3 py-2 text-xs"
                     >
                       <span>
                         {p.cardA} + {p.cardB}
                       </span>
-                      <span className="font-mono-tech font-semibold text-[#4F46E5]">
+                      <span className="font-mono-tech font-semibold text-[#5146C8]">
                         {p.agreementPct}%
                       </span>
                     </div>
@@ -405,30 +405,30 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
           {analytics.taskMetrics && (
             <div className="mt-4 space-y-3">
               {analytics.taskMetrics.map((t) => (
-                <div key={t.taskId} className="rounded-xl border border-[#E2E8F0] p-4 text-xs">
-                  <div className="font-semibold text-[#0F172A]">{t.prompt}</div>
+                <div key={t.taskId} className="rounded-xl border border-[#E5E7F2] p-4 text-xs">
+                  <div className="font-semibold text-[#17182D]">{t.prompt}</div>
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <div className="rounded-lg bg-[#F8FAFC] p-2.5">
-                      <div className="text-[11px] text-[#475569]">Task Success</div>
-                      <div className="font-mono-tech text-base font-bold text-[#0D9488]">
+                    <div className="rounded-lg bg-[#F4F5FF] p-2.5">
+                      <div className="text-[11px] text-[#777A91]">Task Success</div>
+                      <div className="font-mono-tech text-base font-bold text-[#249B70]">
                         {t.successRate}%
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#F8FAFC] p-2.5">
-                      <div className="text-[11px] text-[#475569]">Direct Success</div>
-                      <div className="font-mono-tech text-base font-bold text-[#0F172A]">
+                    <div className="rounded-lg bg-[#F4F5FF] p-2.5">
+                      <div className="text-[11px] text-[#777A91]">Direct Success</div>
+                      <div className="font-mono-tech text-base font-bold text-[#17182D]">
                         {t.directSuccessRate}%
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#F8FAFC] p-2.5">
-                      <div className="text-[11px] text-[#475569]">Failure Rate</div>
+                    <div className="rounded-lg bg-[#F4F5FF] p-2.5">
+                      <div className="text-[11px] text-[#777A91]">Failure Rate</div>
                       <div className="font-mono-tech text-base font-bold text-rose-600">
                         {t.failureRate}%
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#F8FAFC] p-2.5">
-                      <div className="text-[11px] text-[#475569]">Avg Time</div>
-                      <div className="font-mono-tech text-base font-bold text-[#0F172A]">
+                    <div className="rounded-lg bg-[#F4F5FF] p-2.5">
+                      <div className="text-[11px] text-[#777A91]">Avg Time</div>
+                      <div className="font-mono-tech text-base font-bold text-[#17182D]">
                         {(t.avgTimeMs / 1000).toFixed(1)}s
                       </div>
                     </div>
@@ -445,14 +445,14 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-lg rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl animate-fade-up"
+            className="w-full max-w-lg rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-xl animate-fade-up"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-editorial text-2xl text-[#0F172A]">New UX Research Study</h3>
+              <h3 className="font-editorial text-2xl text-[#17182D]">New UX Research Study</h3>
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9]"
+                className="rounded-lg p-1 text-[#777A91] hover:bg-[#E8E9FF]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -465,24 +465,24 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                   onClick={() => setStudyType('card_sorting')}
                   className={`rounded-xl border p-3 text-left ${
                     studyType === 'card_sorting'
-                      ? 'border-[#4F46E5] bg-[#4F46E5]/5'
-                      : 'border-[#E2E8F0]'
+                      ? 'border-[#5146C8] bg-[#5146C8]/5'
+                      : 'border-[#E5E7F2]'
                   }`}
                 >
                   <div className="font-semibold">Card Sorting</div>
-                  <div className="text-[11px] text-[#475569]">Open / Closed / Hybrid</div>
+                  <div className="text-[11px] text-[#777A91]">Open / Closed / Hybrid</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => setStudyType('tree_testing')}
                   className={`rounded-xl border p-3 text-left ${
                     studyType === 'tree_testing'
-                      ? 'border-[#4F46E5] bg-[#4F46E5]/5'
-                      : 'border-[#E2E8F0]'
+                      ? 'border-[#5146C8] bg-[#5146C8]/5'
+                      : 'border-[#E5E7F2]'
                   }`}
                 >
                   <div className="font-semibold">Tree Testing</div>
-                  <div className="text-[11px] text-[#475569]">Navigation findability</div>
+                  <div className="text-[11px] text-[#777A91]">Navigation findability</div>
                 </button>
               </div>
 
@@ -493,7 +493,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 outline-none focus:border-[#4F46E5]"
+                  className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2 outline-none focus:border-[#5146C8]"
                 />
               </div>
 
@@ -504,7 +504,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                     <select
                       value={mode}
                       onChange={(e) => setMode(e.target.value as 'open' | 'closed' | 'hybrid')}
-                      className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2"
+                      className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2"
                     >
                       <option value="open">Open (Participants create categories)</option>
                       <option value="closed">Closed (Predefined categories)</option>
@@ -518,7 +518,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                         rows={4}
                         value={cardsText}
                         onChange={(e) => setCardsText(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2"
+                        className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-2"
                       />
                     </div>
                     {mode !== 'open' && (
@@ -528,7 +528,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                           rows={4}
                           value={catsText}
                           onChange={(e) => setCatsText(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2"
+                          className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-2"
                         />
                       </div>
                     )}
@@ -542,7 +542,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                       required
                       value={taskPrompt}
                       onChange={(e) => setTaskPrompt(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2"
+                      className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2"
                     />
                   </div>
                   <div>
@@ -550,7 +550,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                     <select
                       value={correctNodeId}
                       onChange={(e) => setCorrectNodeId(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2"
+                      className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2"
                     >
                       <option value="payment-history">Payments → Payment History &amp; Receipts</option>
                       <option value="pay-now">Payments → Make a Payment</option>
@@ -567,13 +567,13 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-[#475569] hover:bg-[#F1F5F9]"
+                className="rounded-xl px-4 py-2 text-xs font-medium text-[#777A91] hover:bg-[#E8E9FF]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4338CA]"
+                className="rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4439B0]"
               >
                 Create Study
               </button>

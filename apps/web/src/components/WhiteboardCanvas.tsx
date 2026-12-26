@@ -22,6 +22,7 @@ interface WhiteboardCanvasProps {
   onPanChange: (p: { x: number; y: number }) => void;
   canvasElementRef?: React.MutableRefObject<HTMLCanvasElement | null>;
   darkMode?: boolean;
+  canvasBg?: 'light' | 'grey' | 'dark';
 }
 
 const DEFAULT_COLORS: Record<ObjectType, string> = {
@@ -29,8 +30,8 @@ const DEFAULT_COLORS: Record<ObjectType, string> = {
   rect: '#dbeafe',
   ellipse: '#dcfce7',
   text: 'transparent',
-  connector: '#475569',
-  frame: '#f8fafc',
+  connector: '#777A91',
+  frame: '#F4F5FF',
 };
 
 function wrapText(
@@ -78,6 +79,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   onPanChange,
   canvasElementRef,
   darkMode,
+  canvasBg = 'light',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -183,13 +185,16 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
 
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, width, height);
+    const isDark = canvasBg === 'dark';
+    const bgHex = isDark ? '#141526' : canvasBg === 'grey' ? '#ECEEF5' : '#F8F9FD';
+    const dotHex = isDark ? '#2e2e48' : canvasBg === 'grey' ? '#cbd5e1' : '#E5E7F2';
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, width, height);
 
-    const isDark = document.documentElement.classList.contains('dark');
     // Subtle dot grid
     const gridSize = 24 * zoom;
     if (gridSize >= 8) {
-      ctx.fillStyle = isDark ? '#2e2e36' : '#cbd5e1';
+      ctx.fillStyle = dotHex;
       const offsetX = ((pan.x % gridSize) + gridSize) % gridSize;
       const offsetY = ((pan.y % gridSize) + gridSize) % gridSize;
       for (let gx = offsetX; gx < width; gx += gridSize) {
@@ -234,7 +239,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
 
       if (o.type === 'frame') {
         ctx.fillStyle = o.color || (isDark ? 'rgba(38, 38, 45, 0.7)' : 'rgba(241, 245, 249, 0.7)');
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#4F46E5' : isDark ? '#52525b' : '#94a3b8';
+        ctx.strokeStyle = selectedSet.has(o.id) ? '#5146C8' : isDark ? '#52525b' : '#94a3b8';
         ctx.lineWidth = selectedSet.has(o.id) ? 2.5 : 1.5;
         ctx.setLineDash([6, 4]);
         ctx.beginPath();
@@ -254,8 +259,8 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         const y2 = toObj ? toObj.y + toObj.h / 2 : o.y + o.h;
 
         ctx.strokeStyle = selectedSet.has(o.id)
-          ? '#4F46E5'
-          : o.color || (isDark ? '#a1a1aa' : '#475569');
+          ? '#5146C8'
+          : o.color || (isDark ? '#a1a1aa' : '#777A91');
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
@@ -287,7 +292,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         ctx.roundRect(o.x, o.y, o.w, o.h, 6);
         ctx.fill();
         ctx.shadowColor = 'transparent';
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#4F46E5' : 'rgba(0,0,0,0.08)';
+        ctx.strokeStyle = selectedSet.has(o.id) ? '#5146C8' : 'rgba(0,0,0,0.08)';
         ctx.lineWidth = selectedSet.has(o.id) ? 2 : 1;
         ctx.stroke();
 
@@ -298,20 +303,20 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         }
       } else if (o.type === 'rect') {
         ctx.fillStyle = o.color || DEFAULT_COLORS.rect;
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#4F46E5' : o.strokeColor || '#3b82f6';
+        ctx.strokeStyle = selectedSet.has(o.id) ? '#5146C8' : o.strokeColor || '#3b82f6';
         ctx.lineWidth = selectedSet.has(o.id) ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 8);
         ctx.fill();
         ctx.stroke();
         if (o.text && editingId !== o.id) {
-          ctx.fillStyle = '#0f172a';
+          ctx.fillStyle = '#17182D';
           ctx.font = `500 ${o.fontSize || 14}px Inter, system-ui, sans-serif`;
           wrapText(ctx, o.text, o.x + 12, o.y + 26, o.w - 24, 20);
         }
       } else if (o.type === 'ellipse') {
         ctx.fillStyle = o.color || DEFAULT_COLORS.ellipse;
-        ctx.strokeStyle = selectedSet.has(o.id) ? '#4F46E5' : o.strokeColor || '#16a34a';
+        ctx.strokeStyle = selectedSet.has(o.id) ? '#5146C8' : o.strokeColor || '#16a34a';
         ctx.lineWidth = selectedSet.has(o.id) ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.ellipse(
@@ -326,18 +331,18 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         ctx.fill();
         ctx.stroke();
         if (o.text && editingId !== o.id) {
-          ctx.fillStyle = '#0f172a';
+          ctx.fillStyle = '#17182D';
           ctx.font = `500 ${o.fontSize || 14}px Inter, system-ui, sans-serif`;
           wrapText(ctx, o.text, o.x + 20, o.y + o.h / 2, o.w - 40, 20);
         }
       } else if (o.type === 'text') {
         if (selectedSet.has(o.id)) {
-          ctx.strokeStyle = '#4F46E5';
+          ctx.strokeStyle = '#5146C8';
           ctx.lineWidth = 1;
           ctx.strokeRect(o.x, o.y, o.w, o.h);
         }
         if (editingId !== o.id) {
-          ctx.fillStyle = isDark ? '#f4f4f5' : '#0f172a';
+          ctx.fillStyle = isDark ? '#f4f4f5' : '#17182D';
           ctx.font = `500 ${o.fontSize || 16}px Inter, system-ui, sans-serif`;
           wrapText(ctx, o.text || 'Text', o.x + 6, o.y + 22, o.w - 12, 22);
         }
@@ -346,7 +351,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       // 4-corner resize handles for single selected non-connector object
       if (selectedSet.has(o.id) && selectedSet.size === 1 && o.type !== 'connector' && editable) {
         ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#4F46E5';
+        ctx.strokeStyle = '#5146C8';
         ctx.lineWidth = 2;
         const corners = [
           [o.x, o.y],
@@ -400,7 +405,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     }
 
     ctx.restore();
-  }, [objects, cursors, pan, zoom, selectedIds, editingId, editable, darkMode]);
+  }, [objects, cursors, pan, zoom, selectedIds, editingId, editable, darkMode, canvasBg]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -439,7 +444,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
 
       const id = crypto.randomUUID();
       const w = activeTool === 'frame' ? 420 : activeTool === 'sticky' ? 180 : 160;
-      const h = activeTool === 'frame' ? 300 : activeTool === 'sticky' ? 140 : 100;
+      const h = activeTool === 'frame' ? 300 : activeTool === 'sticky' ? 160 : 100;
       onUpsertObject({
         id,
         type: activeTool,

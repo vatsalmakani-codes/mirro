@@ -130,6 +130,13 @@ function BoardView({
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [listening, setListening] = useState(false);
+  const [canvasBg, setCanvasBg] = useState<'light' | 'grey' | 'dark'>(
+    () => (localStorage.getItem('mindora_canvas_bg') as 'light' | 'grey' | 'dark') || 'light'
+  );
+  const updateCanvasBg = (bg: 'light' | 'grey' | 'dark') => {
+    setCanvasBg(bg);
+    localStorage.setItem('mindora_canvas_bg', bg);
+  };
 
   useEffect(() => {
     if (!timerRunning || timerSeconds <= 0) {
@@ -331,7 +338,7 @@ function BoardView({
   ];
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#F8FAFC]">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#F4F5FF]">
       {/* Top Studio Header */}
       <header className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
         <div className="studio-panel pointer-events-auto flex items-center gap-3 rounded-2xl px-3.5 py-2">
@@ -342,15 +349,15 @@ function BoardView({
           >
             <MindoraLogo size="sm" />
           </button>
-          <span className="h-4 w-px bg-[#E2E8F0]" />
-          <span className="text-sm font-semibold text-[#0F172A]">{boardTitle}</span>
-          <span className="font-mono-tech rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium uppercase text-[#475569]">
+          <span className="h-4 w-px bg-[#E5E7F2]" />
+          <span className="text-sm font-semibold text-[#17182D]">{boardTitle}</span>
+          <span className="font-mono-tech rounded-md bg-[#E8E9FF] px-2 py-0.5 text-[11px] font-medium uppercase text-[#777A91]">
             {role}
           </span>
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
               status === 'connected'
-                ? 'bg-[#0D9488]/10 text-[#0D9488]'
+                ? 'bg-[#249B70]/10 text-[#249B70]'
                 : status === 'connecting'
                   ? 'bg-amber-100 text-amber-800'
                   : 'bg-rose-100 text-rose-800'
@@ -362,7 +369,7 @@ function BoardView({
         </div>
 
         <div className="studio-panel pointer-events-auto flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5">
-          <span className="font-mono-tech hidden md:inline px-2 text-[11px] text-[#475569]">
+          <span className="font-mono-tech hidden md:inline px-2 text-[11px] text-[#777A91]">
             {objects.length} objs · {cursors.length + 1} live
           </span>
 
@@ -373,7 +380,7 @@ function BoardView({
               setShowHistory(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
-              showAi ? 'bg-[#4F46E5] text-white' : 'text-[#0F172A] hover:bg-[#F1F5F9]'
+              showAi ? 'bg-[#5146C8] text-white' : 'text-[#17182D] hover:bg-[#E8E9FF]'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -387,7 +394,7 @@ function BoardView({
               setShowAi(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
-              showComments ? 'bg-[#0F172A] text-white' : 'text-[#0F172A] hover:bg-[#F1F5F9]'
+              showComments ? 'bg-[#17182D] text-white' : 'text-[#17182D] hover:bg-[#E8E9FF]'
             }`}
           >
             <MessageSquare className="h-3.5 w-3.5" />
@@ -403,7 +410,7 @@ function BoardView({
               if (next) void loadHistory();
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
-              showHistory ? 'bg-[#0F172A] text-white' : 'text-[#0F172A] hover:bg-[#F1F5F9]'
+              showHistory ? 'bg-[#17182D] text-white' : 'text-[#17182D] hover:bg-[#E8E9FF]'
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -413,7 +420,7 @@ function BoardView({
           <div ref={exportMenuRef} className="relative">
             <button
               onClick={() => setShowExport((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
             >
               <Download className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Export</span>
@@ -425,7 +432,7 @@ function BoardView({
                     downloadPng(canvasElRef.current, boardTitle);
                     setShowExport(false);
                   }}
-                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#F1F5F9]"
+                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#E8E9FF]"
                 >
                   Export PNG
                 </button>
@@ -434,7 +441,7 @@ function BoardView({
                     downloadSvg(objects, boardTitle);
                     setShowExport(false);
                   }}
-                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#F1F5F9]"
+                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#E8E9FF]"
                 >
                   Export SVG
                 </button>
@@ -443,7 +450,7 @@ function BoardView({
                     exportPdf(objects, boardTitle);
                     setShowExport(false);
                   }}
-                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#F1F5F9]"
+                  className="w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium hover:bg-[#E8E9FF]"
                 >
                   Export PDF
                 </button>
@@ -457,8 +464,8 @@ function BoardView({
               title="Workshop Timer"
               className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
                 timerRunning
-                  ? 'bg-[#0D9488] text-white'
-                  : 'text-[#0F172A] hover:bg-[#F1F5F9]'
+                  ? 'bg-[#249B70] text-white'
+                  : 'text-[#17182D] hover:bg-[#E8E9FF]'
               }`}
             >
               <Timer className="h-3.5 w-3.5" />
@@ -470,7 +477,7 @@ function BoardView({
             </button>
             {showTimer && (
               <div className="studio-panel absolute right-0 top-10 z-40 w-48 rounded-xl p-2.5 text-xs">
-                <div className="font-semibold text-[#0F172A]">Workshop Timer</div>
+                <div className="font-semibold text-[#17182D]">Workshop Timer</div>
                 <div className="mt-2 grid grid-cols-2 gap-1.5">
                   {[60, 180, 300, 600].map((sec) => (
                     <button
@@ -480,7 +487,7 @@ function BoardView({
                         setTimerRunning(true);
                         setShowTimer(false);
                       }}
-                      className="rounded-lg border border-[#E2E8F0] py-1 font-mono-tech hover:bg-[#F1F5F9]"
+                      className="rounded-lg border border-[#E5E7F2] py-1 font-mono-tech hover:bg-[#E8E9FF]"
                     >
                       {sec / 60}m
                     </button>
@@ -505,9 +512,9 @@ function BoardView({
           <button
             onClick={() => setShowTreeTest(true)}
             title="UX Tree Testing Studio"
-            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
           >
-            <FolderTree className="h-3.5 w-3.5 text-[#0D9488]" />
+            <FolderTree className="h-3.5 w-3.5 text-[#249B70]" />
             <span className="hidden sm:inline">Tree Test</span>
           </button>
 
@@ -515,7 +522,7 @@ function BoardView({
             onClick={onToggleDarkMode}
             title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             aria-label="Toggle theme"
-            className="rounded-xl p-1.5 text-[#0F172A] hover:bg-[#F1F5F9]"
+            className="rounded-xl p-1.5 text-[#17182D] hover:bg-[#E8E9FF]"
           >
             {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
@@ -523,18 +530,18 @@ function BoardView({
           <button
             onClick={() => setShowHelp(true)}
             title="Guided Tour, FAQ & Shortcuts"
-            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
           >
-            <HelpCircle className="h-3.5 w-3.5 text-[#4F46E5]" />
+            <HelpCircle className="h-3.5 w-3.5 text-[#5146C8]" />
             <span className="hidden sm:inline">Help</span>
           </button>
 
           {canAdmin(role) && (
-            <div className="flex items-center gap-1 pl-1 border-l border-[#E2E8F0]">
+            <div className="flex items-center gap-1 pl-1 border-l border-[#E5E7F2]">
               <select
                 value={shareRole}
                 onChange={(e) => setShareRole(e.target.value as 'editor' | 'commenter' | 'viewer')}
-                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs text-[#0F172A]"
+                className="rounded-lg border border-[#E5E7F2] bg-[#F4F5FF] px-2 py-1 text-xs text-[#17182D]"
               >
                 <option value="editor">Editor</option>
                 <option value="commenter">Commenter</option>
@@ -542,7 +549,7 @@ function BoardView({
               </select>
               <button
                 onClick={handleCreateShareLink}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4338CA]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4439B0]"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 Share
@@ -555,12 +562,12 @@ function BoardView({
       {shareUrl && (
         <div className="studio-panel absolute top-16 right-3 z-30 w-80 rounded-2xl p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#0F172A]">
+            <span className="text-xs font-semibold text-[#17182D]">
               Share link copied ({shareRole})
             </span>
             <button
               onClick={() => setShareUrl(null)}
-              className="text-xs text-[#475569] hover:text-[#0F172A]"
+              className="text-xs text-[#777A91] hover:text-[#17182D]"
             >
               Dismiss
             </button>
@@ -569,7 +576,7 @@ function BoardView({
             readOnly
             value={shareUrl}
             onClick={(e) => e.currentTarget.select()}
-            className="font-mono-tech mt-2 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] text-[#0F172A]"
+            className="font-mono-tech mt-2 w-full rounded-lg border border-[#E5E7F2] bg-[#F4F5FF] px-2.5 py-1.5 text-[11px] text-[#17182D]"
           />
         </div>
       )}
@@ -587,7 +594,7 @@ function BoardView({
                 className="h-5 w-5 rounded-full border border-black/15 transition hover:scale-110"
               />
             ))}
-            <span className="mx-1 h-4 w-px bg-[#E2E8F0]" />
+            <span className="mx-1 h-4 w-px bg-[#E5E7F2]" />
             {['👍', '🔥', '💡', '✅'].map((stamp) => (
               <button
                 key={stamp}
@@ -605,14 +612,14 @@ function BoardView({
                 {stamp}
               </button>
             ))}
-            <span className="mx-1 h-4 w-px bg-[#E2E8F0]" />
+            <span className="mx-1 h-4 w-px bg-[#E5E7F2]" />
             <button
               title="Bring to Front (])"
               onClick={() => {
                 const maxZ = Math.max(0, ...objects.map((o) => o.zIndex ?? 0));
                 selectedIds.forEach((id, idx) => upsertObject({ id, zIndex: maxZ + idx + 1 }));
               }}
-              className="rounded-lg p-1 text-[#0F172A] hover:bg-[#F1F5F9]"
+              className="rounded-lg p-1 text-[#17182D] hover:bg-[#E8E9FF]"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>
@@ -622,7 +629,7 @@ function BoardView({
                 const minZ = Math.min(0, ...objects.map((o) => o.zIndex ?? 0));
                 selectedIds.forEach((id) => upsertObject({ id, zIndex: minZ - 1 }));
               }}
-              className="rounded-lg p-1 text-[#0F172A] hover:bg-[#F1F5F9]"
+              className="rounded-lg p-1 text-[#17182D] hover:bg-[#E8E9FF]"
             >
               <ArrowDown className="h-3.5 w-3.5" />
             </button>
@@ -640,10 +647,10 @@ function BoardView({
                 onClick={() => setActiveTool(t.id)}
                 className={`relative flex h-9 w-9 items-center justify-center rounded-xl transition ${
                   activeTool === t.id
-                    ? 'bg-[#4F46E5] text-white shadow-sm'
+                    ? 'bg-[#5146C8] text-white shadow-sm'
                     : disabled
                       ? 'cursor-not-allowed text-[#C8C5BC]'
-                      : 'text-[#0F172A] hover:bg-[#F1F5F9]'
+                      : 'text-[#17182D] hover:bg-[#E8E9FF]'
                 }`}
               >
                 {t.icon}
@@ -653,12 +660,12 @@ function BoardView({
               </button>
             );
           })}
-          <div className="mx-1 h-5 w-px bg-[#E2E8F0]" />
+          <div className="mx-1 h-5 w-px bg-[#E5E7F2]" />
           <button
             disabled={!canUndo || !canEdit(role)}
             onClick={undo}
             title="Undo"
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] disabled:text-[#C8C5BC]"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#17182D] hover:bg-[#E8E9FF] disabled:text-[#C8C5BC]"
           >
             <Undo2 className="h-4 w-4" />
           </button>
@@ -666,11 +673,11 @@ function BoardView({
             disabled={!canRedo || !canEdit(role)}
             onClick={redo}
             title="Redo"
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] disabled:text-[#C8C5BC]"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#17182D] hover:bg-[#E8E9FF] disabled:text-[#C8C5BC]"
           >
             <Redo2 className="h-4 w-4" />
           </button>
-          <div className="mx-1 h-5 w-px bg-[#E2E8F0]" />
+          <div className="mx-1 h-5 w-px bg-[#E5E7F2]" />
           <button
             disabled={!canEdit(role)}
             title="Voice to Sticky Note"
@@ -712,8 +719,8 @@ function BoardView({
             }}
             className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
               listening
-                ? 'bg-[#4F46E5] text-white animate-pulse'
-                : 'text-[#0F172A] hover:bg-[#F1F5F9] disabled:text-[#C8C5BC]'
+                ? 'bg-[#5146C8] text-white animate-pulse'
+                : 'text-[#17182D] hover:bg-[#E8E9FF] disabled:text-[#C8C5BC]'
             }`}
           >
             <Mic className="h-4 w-4" />
@@ -755,12 +762,12 @@ function BoardView({
       {/* Version History Drawer */}
       {showHistory && (
         <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-76 flex-col rounded-2xl p-4">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-            <h3 className="text-sm font-semibold text-[#0F172A]">Version History</h3>
+          <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
+            <h3 className="text-sm font-semibold text-[#17182D]">Version History</h3>
             {canEdit(role) && (
               <button
                 onClick={handleCreateCheckpoint}
-                className="rounded-lg bg-[#0F172A] px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
+                className="rounded-lg bg-[#17182D] px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
               >
                 + Checkpoint
               </button>
@@ -768,24 +775,24 @@ function BoardView({
           </div>
           <div className="mt-3 flex-1 space-y-2 overflow-y-auto">
             {versions.length === 0 && (
-              <p className="text-xs text-[#475569]">No snapshots saved yet.</p>
+              <p className="text-xs text-[#777A91]">No snapshots saved yet.</p>
             )}
             {versions.map((v) => (
-              <div key={v.id} className="rounded-xl border border-[#E2E8F0] bg-white p-3 text-xs">
-                <div className="flex items-center justify-between font-semibold text-[#0F172A]">
+              <div key={v.id} className="rounded-xl border border-[#E5E7F2] bg-white p-3 text-xs">
+                <div className="flex items-center justify-between font-semibold text-[#17182D]">
                   <span className="font-mono-tech">
                     v{v.version} {v.label ? `· ${v.label}` : ''}
                   </span>
                   {canEdit(role) && (
                     <button
                       onClick={() => handleRestore(v.id)}
-                      className="text-[#4F46E5] hover:underline"
+                      className="text-[#5146C8] hover:underline"
                     >
                       Restore
                     </button>
                   )}
                 </div>
-                <div className="mt-1 text-[11px] text-[#475569]">
+                <div className="mt-1 text-[11px] text-[#777A91]">
                   {new Date(v.created_at).toLocaleString()}
                 </div>
               </div>
@@ -836,14 +843,14 @@ function BoardView({
               y: window.innerHeight / 2 - ((minY + maxY) / 2) * nextZoom,
             });
           }}
-          className="rounded-lg p-1.5 text-[#0F172A] hover:bg-[#F1F5F9]"
+          className="rounded-lg p-1.5 text-[#17182D] hover:bg-[#E8E9FF]"
         >
           <Maximize2 className="h-4 w-4" />
         </button>
-        <div className="h-4 w-px bg-[#E2E8F0]" />
+        <div className="h-4 w-px bg-[#E5E7F2]" />
         <button
           onClick={() => setZoom((z) => Math.max(0.15, z * 0.85))}
-          className="rounded-lg p-1.5 text-[#0F172A] hover:bg-[#F1F5F9]"
+          className="rounded-lg p-1.5 text-[#17182D] hover:bg-[#E8E9FF]"
         >
           <ZoomOut className="h-4 w-4" />
         </button>
@@ -852,13 +859,13 @@ function BoardView({
             setZoom(1);
             setPan({ x: 0, y: 0 });
           }}
-          className="font-mono-tech px-2 text-xs font-medium text-[#0F172A]"
+          className="font-mono-tech px-2 text-xs font-medium text-[#17182D]"
         >
           {Math.round(zoom * 100)}%
         </button>
         <button
           onClick={() => setZoom((z) => Math.min(4, z * 1.15))}
-          className="rounded-lg p-1.5 text-[#0F172A] hover:bg-[#F1F5F9]"
+          className="rounded-lg p-1.5 text-[#17182D] hover:bg-[#E8E9FF]"
         >
           <ZoomIn className="h-4 w-4" />
         </button>
@@ -919,6 +926,7 @@ function BoardView({
         onPanChange={setPan}
         canvasElementRef={canvasElRef}
         darkMode={darkMode}
+        canvasBg={canvasBg}
       />
     </div>
   );
@@ -946,6 +954,7 @@ export function App() {
   const [showNotifs, setShowNotifs] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [dashboardTab, setDashboardTab] = useState<'boards' | 'research' | 'tasks'>('boards');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showWsMenu, setShowWsMenu] = useState(false);
   const [deleteBoardTarget, setDeleteBoardTarget] = useState<string | null>(null);
@@ -1160,9 +1169,9 @@ export function App() {
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-[#F8FAFC]">
+    <div className="flex min-h-screen w-full bg-[#F4F5FF]">
       {/* Left Studio Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col justify-between border-r border-[#E2E8F0] bg-white p-4">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col justify-between border-r border-[#E5E7F2] bg-white p-4">
         <div className="space-y-5">
           <div className="flex items-center justify-between px-1">
             <MindoraLogo size="md" />
@@ -1173,12 +1182,12 @@ export function App() {
               type="button"
               aria-expanded={showWsMenu}
               onClick={() => setShowWsMenu((v) => !v)}
-              className="flex w-full items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#4F46E5]/50"
+              className="flex w-full items-center justify-between rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2 text-xs font-semibold text-[#17182D] transition hover:border-[#5146C8]/50"
             >
               <span className="truncate">
                 {workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? 'Workspace'}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#475569]" />
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#777A91]" />
             </button>
             {showWsMenu && (
               <div className="studio-panel absolute left-0 right-0 top-11 z-40 rounded-xl p-1.5 animate-pop-in">
@@ -1189,11 +1198,11 @@ export function App() {
                       setActiveWorkspaceId(ws.id);
                       setShowWsMenu(false);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
                   >
                     <span className="truncate">{ws.name}</span>
                     {ws.id === activeWorkspaceId && (
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#5146C8]" />
                     )}
                   </button>
                 ))}
@@ -1210,15 +1219,15 @@ export function App() {
           </button>
 
           <nav className="space-y-1">
-            <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+            <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#777A91]">
               Studio
             </div>
             <button
               onClick={() => setDashboardTab('boards')}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                 dashboardTab === 'boards'
-                  ? 'bg-[#4F46E5]/10 text-[#4F46E5]'
-                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                  ? 'bg-[#5146C8]/10 text-[#5146C8]'
+                  : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
               }`}
             >
               <Frame className="h-4 w-4" />
@@ -1228,8 +1237,8 @@ export function App() {
               onClick={() => setDashboardTab('research')}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                 dashboardTab === 'research'
-                  ? 'bg-[#4F46E5]/10 text-[#4F46E5]'
-                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                  ? 'bg-[#5146C8]/10 text-[#5146C8]'
+                  : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
               }`}
             >
               <FolderTree className="h-4 w-4" />
@@ -1239,8 +1248,8 @@ export function App() {
               onClick={() => setDashboardTab('tasks')}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                 dashboardTab === 'tasks'
-                  ? 'bg-[#0D9488]/10 text-[#0D9488]'
-                  : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                  ? 'bg-[#249B70]/10 text-[#249B70]'
+                  : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
               }`}
             >
               <CalendarCheck className="h-4 w-4" />
@@ -1249,12 +1258,12 @@ export function App() {
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
+        <div className="space-y-2 border-t border-[#E5E7F2] pt-4">
           <button
             onClick={() => setShowProfile(true)}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#0F172A] transition hover:bg-[#F1F5F9]"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#17182D] transition hover:bg-[#E8E9FF]"
           >
-            <UserCheck className="h-4 w-4 text-[#0D9488]" />
+            <UserCheck className="h-4 w-4 text-[#249B70]" />
             <span className="truncate">{user.name}</span>
           </button>
           <button
@@ -1263,7 +1272,7 @@ export function App() {
               setUser(null);
               setToast(null);
             }}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#777A91] transition hover:bg-[#E8E9FF] hover:text-[#17182D]"
           >
             <LogOut className="h-4 w-4" />
             Sign out
@@ -1273,25 +1282,25 @@ export function App() {
 
       {/* Main Studio Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E2E8F0] bg-white/90 px-6 py-3 backdrop-blur-md">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E5E7F2] bg-white/90 px-6 py-3 backdrop-blur-md">
           <div className="flex items-center gap-3">
             <div className="lg:hidden">
               <MindoraLogo size="sm" />
             </div>
-            <div className="flex lg:hidden items-center gap-1 rounded-xl bg-[#F1F5F9] p-1 text-xs">
+            <div className="flex lg:hidden items-center gap-1 rounded-xl bg-[#E8E9FF] p-1 text-xs">
               {(['boards', 'research', 'tasks'] as const).map((t) => (
                 <button
                   key={t}
                   onClick={() => setDashboardTab(t)}
                   className={`rounded-lg px-2.5 py-1 capitalize font-semibold ${
-                    dashboardTab === t ? 'bg-white text-[#0F172A] shadow-2xs' : 'text-[#475569]'
+                    dashboardTab === t ? 'bg-white text-[#17182D] shadow-2xs' : 'text-[#777A91]'
                   }`}
                 >
                   {t}
                 </button>
               ))}
             </div>
-            <span className="hidden lg:inline text-xs font-medium text-[#475569]">
+            <span className="hidden lg:inline text-xs font-medium text-[#777A91]">
               {dashboardTab === 'boards'
                 ? 'Collaborative Infinite Whiteboard'
                 : dashboardTab === 'research'
@@ -1305,23 +1314,23 @@ export function App() {
               <button
                 onClick={() => setShowNotifs((v) => !v)}
                 aria-label="Notifications"
-                className="relative rounded-xl border border-[#E2E8F0] p-2 text-[#0F172A] transition hover:bg-[#F8FAFC]"
+                className="relative rounded-xl border border-[#E5E7F2] p-2 text-[#17182D] transition hover:bg-[#F4F5FF]"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#4F46E5] text-[10px] font-bold text-white">
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#5146C8] text-[10px] font-bold text-white">
                     {unreadCount}
                   </span>
                 )}
               </button>
               {showNotifs && (
                 <div className="studio-panel absolute right-0 top-12 z-40 w-80 rounded-2xl p-3 animate-pop-in">
-                  <div className="border-b border-[#E2E8F0] pb-2 text-xs font-semibold text-[#0F172A]">
+                  <div className="border-b border-[#E5E7F2] pb-2 text-xs font-semibold text-[#17182D]">
                     Notifications
                   </div>
                   <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
                     {notifications.length === 0 && (
-                      <p className="py-4 text-center text-xs text-[#475569]">All caught up.</p>
+                      <p className="py-4 text-center text-xs text-[#777A91]">All caught up.</p>
                     )}
                     {notifications.map((n) => (
                       <button
@@ -1333,8 +1342,8 @@ export function App() {
                         }}
                         className={`w-full rounded-xl border p-2.5 text-left text-xs transition ${
                           n.read
-                            ? 'border-[#E2E8F0]/60 bg-[#F8FAFC]/50 text-[#475569]'
-                            : 'border-[#4F46E5]/30 bg-white text-[#0F172A]'
+                            ? 'border-[#E5E7F2]/60 bg-[#F4F5FF]/50 text-[#777A91]'
+                            : 'border-[#5146C8]/30 bg-white text-[#17182D]'
                         }`}
                       >
                         <div className="font-semibold">{n.board_title}</div>
@@ -1350,21 +1359,21 @@ export function App() {
               onClick={() => setDarkMode((d) => !d)}
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label="Toggle theme"
-              className="rounded-xl border border-[#E2E8F0] p-2 text-[#0F172A] transition hover:bg-[#F8FAFC]"
+              className="rounded-xl border border-[#E5E7F2] p-2 text-[#17182D] transition hover:bg-[#F4F5FF]"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
             <button
               onClick={() => setShowProfile(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7F2] px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#F4F5FF]"
             >
-              <UserCheck className="h-3.5 w-3.5 text-[#0D9488]" />
+              <UserCheck className="h-3.5 w-3.5 text-[#249B70]" />
             </button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-6 lg:p-8">
         {dashboardTab === 'research' ? (
           <ResearchStudio
             workspaceId={activeWorkspaceId}
@@ -1382,10 +1391,10 @@ export function App() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="font-editorial text-3xl text-[#0F172A]">
+            <h1 className="font-editorial text-3xl text-[#17182D]">
               {timeGreeting}, {user.name.split(' ')[0]}
             </h1>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#777A91]">
               Create a blank canvas or launch from an engineering &amp; UX research template.
             </p>
           </div>
@@ -1402,14 +1411,14 @@ export function App() {
               aria-label="Sort boards"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'recent' | 'name')}
-              className="h-9 rounded-xl border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#0F172A]"
+              className="h-9 rounded-xl border border-[#E5E7F2] bg-white px-2.5 text-xs font-medium text-[#17182D]"
             >
               <option value="recent">Recently updated</option>
               <option value="name">Alphabetical</option>
             </select>
             <button
               onClick={() => setShowTemplateModal(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white transition hover:bg-[#4338CA]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 text-xs font-semibold text-white transition hover:bg-[#4439B0]"
             >
               <Plus className="h-4 w-4" />
               New Board
@@ -1418,11 +1427,11 @@ export function App() {
         </div>
 
         {boards.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center animate-fade-up">
-            <h2 className="font-editorial text-2xl text-[#0F172A]">
+          <div className="mt-8 rounded-2xl border border-[#E5E7F2] bg-white p-8 text-center animate-fade-up">
+            <h2 className="font-editorial text-2xl text-[#17182D]">
               Welcome to your workspace, {user.name}
             </h2>
-            <p className="mx-auto mt-1 max-w-md text-xs text-[#475569]">
+            <p className="mx-auto mt-1 max-w-md text-xs text-[#777A91]">
               Pick a template below to launch your first collaborative board—or start with a blank
               infinite canvas.
             </p>
@@ -1435,23 +1444,23 @@ export function App() {
                     setSelectedTemplate(tpl.id);
                     setShowTemplateModal(true);
                   }}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-4 transition hover:border-[#4F46E5] hover:bg-white hover:shadow-xs"
+                  className="rounded-xl border border-[#E5E7F2] bg-[#F4F5FF]/60 p-4 transition hover:border-[#5146C8] hover:bg-white hover:shadow-xs"
                 >
-                  <div className="text-xs font-semibold text-[#0F172A]">{tpl.name}</div>
-                  <div className="mt-1 text-[11px] text-[#475569]">{tpl.description}</div>
+                  <div className="text-xs font-semibold text-[#17182D]">{tpl.name}</div>
+                  <div className="mt-1 text-[11px] text-[#777A91]">{tpl.description}</div>
                 </button>
               ))}
             </div>
           </div>
         ) : filteredBoards.length === 0 ? (
-          <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center animate-fade-up">
-            <h3 className="text-sm font-semibold text-[#0F172A]">No results found</h3>
-            <p className="mt-1 text-xs text-[#475569]">
+          <div className="mt-6 rounded-2xl border border-[#E5E7F2] bg-white p-8 text-center animate-fade-up">
+            <h3 className="text-sm font-semibold text-[#17182D]">No results found</h3>
+            <p className="mt-1 text-xs text-[#777A91]">
               We couldn&apos;t find any board matching &ldquo;{searchQuery}&rdquo;. Try another keyword.
             </p>
             <button
               onClick={() => setSearchQuery('')}
-              className="mt-3 rounded-xl border border-[#E2E8F0] px-3.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+              className="mt-3 rounded-xl border border-[#E5E7F2] px-3.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
             >
               Clear search
             </button>
@@ -1467,24 +1476,24 @@ export function App() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') openBoard(b.id);
                 }}
-                className="group cursor-pointer rounded-2xl border border-[#E2E8F0] bg-white p-5 text-left transition hover:border-[#4F46E5]/60 hover:shadow-md"
+                className="group cursor-pointer rounded-2xl border border-[#E5E7F2] bg-white p-5 text-left transition hover:border-[#5146C8]/60 hover:shadow-md"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate font-semibold text-[#0F172A] group-hover:text-[#4F46E5]">
+                  <span className="truncate font-semibold text-[#17182D] group-hover:text-[#5146C8]">
                     {b.title}
                   </span>
-                  <span className="font-mono-tech shrink-0 rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[10px] uppercase text-[#475569]">
+                  <span className="font-mono-tech shrink-0 rounded-md bg-[#E8E9FF] px-2 py-0.5 text-[10px] uppercase text-[#777A91]">
                     {b.role}
                   </span>
                 </div>
-                <div className="mt-4 flex items-center justify-between text-xs text-[#475569]">
+                <div className="mt-4 flex items-center justify-between text-xs text-[#777A91]">
                   <span>Updated {new Date(b.updated_at).toLocaleDateString()}</span>
                   <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
                     <button
                       type="button"
                       title="Duplicate board"
                       onClick={(e) => void handleDuplicateBoard(e, b.id)}
-                      className="rounded-lg p-1 hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                      className="rounded-lg p-1 hover:bg-[#E8E9FF] hover:text-[#17182D]"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -1505,13 +1514,13 @@ export function App() {
           </div>
         )}
             {/* Explore your next workshop (always visible for discovery) */}
-            <section className="mt-10 border-t border-[#E2E8F0] pt-8">
+            <section className="mt-10 border-t border-[#E5E7F2] pt-8">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="font-editorial text-2xl text-[#0F172A]">
+                  <h2 className="font-editorial text-2xl text-[#17182D]">
                     Explore your next workshop
                   </h2>
-                  <p className="text-xs text-[#475569]">
+                  <p className="text-xs text-[#777A91]">
                     Launch a structured board or UX research method in one click.
                   </p>
                 </div>
@@ -1553,18 +1562,18 @@ export function App() {
                 ].map((w) => (
                   <div
                     key={w.title}
-                    className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-4 transition hover:border-[#4F46E5]/50 hover:shadow-sm"
+                    className="flex flex-col justify-between rounded-2xl border border-[#E5E7F2] bg-white p-4 transition hover:border-[#5146C8]/50 hover:shadow-sm"
                   >
                     <div>
-                      <div className="font-mono-tech text-[10px] uppercase text-[#0D9488]">
+                      <div className="font-mono-tech text-[10px] uppercase text-[#249B70]">
                         {w.meta}
                       </div>
-                      <h3 className="mt-1 text-sm font-semibold text-[#0F172A]">{w.title}</h3>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#475569]">{w.desc}</p>
+                      <h3 className="mt-1 text-sm font-semibold text-[#17182D]">{w.title}</h3>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#777A91]">{w.desc}</p>
                     </div>
                     <button
                       onClick={w.action}
-                      className="mt-3 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-1.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#4F46E5] hover:text-[#4F46E5]"
+                      className="mt-3 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] py-1.5 text-xs font-semibold text-[#17182D] transition hover:border-[#5146C8] hover:text-[#5146C8]"
                     >
                       Start Workshop →
                     </button>
@@ -1592,22 +1601,22 @@ export function App() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleCreateBoard}
-            className="w-full max-w-lg rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl"
+            className="w-full max-w-lg rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-xl"
           >
-            <h2 className="font-editorial text-2xl text-[#0F172A]">Create a new board</h2>
+            <h2 className="font-editorial text-2xl text-[#17182D]">Create a new board</h2>
             <div className="mt-4">
-              <label className="block text-xs font-medium text-[#0F172A]">Board title</label>
+              <label className="block text-xs font-medium text-[#17182D]">Board title</label>
               <input
                 autoFocus
                 required
                 value={newBoardTitle}
                 onChange={(e) => setNewBoardTitle(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm outline-none focus:border-[#4F46E5] focus:bg-white"
+                className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 py-2 text-sm outline-none focus:border-[#5146C8] focus:bg-white"
               />
             </div>
 
             <div className="mt-4">
-              <label className="block text-xs font-medium text-[#0F172A]">Template</label>
+              <label className="block text-xs font-medium text-[#17182D]">Template</label>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {BOARD_TEMPLATES.map((tpl) => (
                   <button
@@ -1616,12 +1625,12 @@ export function App() {
                     onClick={() => setSelectedTemplate(tpl.id)}
                     className={`rounded-xl border p-3 text-left transition ${
                       selectedTemplate === tpl.id
-                        ? 'border-[#4F46E5] bg-[#4F46E5]/5'
-                        : 'border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                        ? 'border-[#5146C8] bg-[#5146C8]/5'
+                        : 'border-[#E5E7F2] hover:bg-[#F4F5FF]'
                     }`}
                   >
-                    <div className="text-xs font-semibold text-[#0F172A]">{tpl.name}</div>
-                    <div className="mt-0.5 text-[11px] text-[#475569]">{tpl.description}</div>
+                    <div className="text-xs font-semibold text-[#17182D]">{tpl.name}</div>
+                    <div className="mt-0.5 text-[11px] text-[#777A91]">{tpl.description}</div>
                   </button>
                 ))}
               </div>
@@ -1631,13 +1640,13 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowTemplateModal(false)}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-[#475569] hover:bg-[#F1F5F9]"
+                className="rounded-xl px-4 py-2 text-xs font-medium text-[#777A91] hover:bg-[#E8E9FF]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4338CA]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4439B0]"
               >
                 Launch Studio
               </button>
@@ -1666,7 +1675,7 @@ export function App() {
         onConfirm={() => void confirmDeleteBoard()}
         onCancel={() => setDeleteBoardTarget(null)}
       />
-      <footer className="mx-auto mt-10 w-full max-w-7xl border-t border-[#E2E8F0] px-6 py-5 text-center text-[11px] text-[#475569]">
+      <footer className="mx-auto mt-10 w-full max-w-[1440px] border-t border-[#E5E7F2] px-6 py-5 text-center text-[11px] text-[#777A91]">
         © 2026 Mindora Studio · Collaborative Whiteboard &amp; UX Research Platform · All rights reserved.
       </footer>
       </div>
