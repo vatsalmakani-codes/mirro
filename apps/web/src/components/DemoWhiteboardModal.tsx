@@ -105,11 +105,12 @@ export const DemoWhiteboardModal: React.FC<DemoWhiteboardModalProps> = ({
   onSignUp,
   onClose,
 }) => {
+  const isNarrow = typeof window !== 'undefined' && window.innerWidth < 640;
   const [objects, setObjects] = useState<BoardObject[]>(INITIAL_DEMO_OBJECTS);
   const [activeTool, setActiveTool] = useState<ToolType>('select');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(() => (isNarrow ? 0.56 : 1));
+  const [pan, setPan] = useState(() => (isNarrow ? { x: -16, y: 24 } : { x: 0, y: 0 }));
 
   const upsertObject = (patch: Partial<BoardObject> & { id: string }) => {
     setObjects((prev) => {
@@ -171,11 +172,13 @@ export const DemoWhiteboardModal: React.FC<DemoWhiteboardModalProps> = ({
           <Tooltip label="Reset Demo">
             <button
               type="button"
+              aria-label="Reset demo canvas"
               onClick={() => {
+                const narrow = window.innerWidth < 640;
                 setObjects(INITIAL_DEMO_OBJECTS());
                 setSelectedIds([]);
-                setZoom(1);
-                setPan({ x: 0, y: 0 });
+                setZoom(narrow ? 0.56 : 1);
+                setPan(narrow ? { x: -16, y: 24 } : { x: 0, y: 0 });
               }}
               className="inline-flex items-center gap-1 rounded-xl border border-[#E5E7F2] px-2.5 py-1.5 text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
             >
@@ -186,6 +189,8 @@ export const DemoWhiteboardModal: React.FC<DemoWhiteboardModalProps> = ({
           <Tooltip label={darkMode ? 'Light Mode' : 'Dark Mode'}>
             <button
               type="button"
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               onClick={onToggleDarkMode}
               className="rounded-xl border border-[#E5E7F2] p-1.5 text-[#17182D] hover:bg-[#E8E9FF]"
             >
@@ -236,13 +241,15 @@ export const DemoWhiteboardModal: React.FC<DemoWhiteboardModalProps> = ({
         />
 
         {/* Bottom Dock */}
-        <nav className="studio-panel absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl p-1.5">
+        <nav className="studio-panel absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-2xl p-1.5">
           {tools.map((t) => (
             <Tooltip key={t.id} label={t.label}>
               <button
                 type="button"
+                aria-label={t.label}
+                title={t.label}
                 onClick={() => setActiveTool(t.id)}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
                   activeTool === t.id
                     ? 'bg-[#5146C8] text-white shadow-sm'
                     : 'text-[#17182D] hover:bg-[#E8E9FF]'

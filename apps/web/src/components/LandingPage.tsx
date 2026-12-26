@@ -235,7 +235,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ))}
             </nav>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Tooltip label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'} position="bottom">
               <button
                 onClick={onToggleDarkMode}
@@ -247,22 +247,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </Tooltip>
             <button
               onClick={() => setDemoOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-1.5 text-xs font-semibold text-[#5146C8] transition hover:border-[#5146C8] hover:bg-[#E8E9FF]"
+              className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-1.5 text-xs font-semibold text-[#5146C8] transition hover:border-[#5146C8] hover:bg-[#E8E9FF]"
             >
               <Play className="h-3 w-3" />
               Live Demo
             </button>
             <button
               onClick={() => openAuth('login')}
-              className="rounded-xl px-3.5 py-2 text-xs font-semibold text-[#17182D] transition hover:bg-[#E8E9FF]"
+              className="whitespace-nowrap rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#17182D] transition hover:bg-[#E8E9FF]"
             >
               Sign in
             </button>
             <button
               onClick={() => openAuth('register')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#4439B0]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#5146C8] px-3 sm:px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#4439B0]"
             >
-              Launch Whiteboard
+              <span className="sm:hidden">Launch</span>
+              <span className="hidden sm:inline">Launch Whiteboard</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -363,9 +364,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </div>
 
-              <div className="relative mt-3 min-h-[16rem] h-auto sm:h-72 overflow-hidden rounded-xl border border-dashed border-[#E5E7F2] bg-[#F4F5FF] p-4">
+              <div className="relative mt-3 min-h-[16rem] h-auto sm:h-72 overflow-hidden rounded-xl border border-dashed border-[#E5E7F2] bg-[#F4F5FF] p-4 pb-12">
                 {activeCanvasTab === 'whiteboard' && (
-                  <div className="grid grid-cols-2 gap-3 pt-3 animate-pop-in">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 animate-pop-in">
                     <div className="rounded-xl bg-[#FEF08A] p-3 text-slate-900 shadow-xs transition hover:-translate-y-0.5">
                       <div className="text-xs font-semibold">Sticky Notes &amp; Shapes</div>
                       <div className="mt-1 text-[11px] text-slate-700">
@@ -378,10 +379,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         Per-user Undo/Redo + offline merge
                       </div>
                     </div>
-                    <div className="col-span-2 rounded-xl border border-[#5146C8]/30 bg-white p-3 shadow-2xs">
-                      <div className="flex items-center justify-between">
+                    <div className="sm:col-span-2 rounded-xl border border-[#5146C8]/30 bg-white p-3 shadow-2xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 text-xs font-semibold text-[#5146C8]">
-                          <Sparkles className="h-3.5 w-3.5" />
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" />
                           AI Facilitator: Clustered 14 Sticky Notes into 3 Themes
                         </span>
                         <span className="font-mono-tech rounded bg-[#E8E9FF] px-1.5 py-0.5 text-[10px] text-[#5146C8]">
@@ -396,7 +397,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 )}
 
                 {activeCanvasTab === 'diagram' && (
-                  <div className="flex h-full flex-col items-center justify-center gap-3 animate-pop-in">
+                  <div className="flex h-full flex-col items-center justify-center gap-3 py-2 animate-pop-in">
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <div className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
                         Web Client (Yjs)
@@ -410,14 +411,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         Postgres Snapshots
                       </div>
                     </div>
-                    <span className="rounded-lg border border-[#E5E7F2] bg-white px-3 py-1.5 text-[11px] text-[#777A91]">
+                    <span className="rounded-lg border border-[#E5E7F2] bg-white px-3 py-1.5 text-center text-[11px] text-[#777A91]">
                       Prompt: &ldquo;Draw the architecture of a URL shortener&rdquo; → Editable shapes &amp; AI critique
                     </span>
                   </div>
                 )}
 
                 {activeCanvasTab === 'retro' && (
-                  <div className="grid grid-cols-3 gap-2.5 pt-2 text-[11px] animate-pop-in">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-[11px] animate-pop-in">
                     <div className="rounded-lg border border-emerald-500/30 bg-emerald-50 p-2.5">
                       <div className="font-semibold text-emerald-900">Went Well</div>
                       <div className="mt-2 rounded bg-white p-2 text-[#17182D] shadow-2xs">
@@ -440,7 +441,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 )}
 
                 {activeCanvasTab === 'research' && (
-                  <div className="grid grid-cols-2 gap-3 pt-3 animate-pop-in">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 animate-pop-in">
                     <div className="rounded-xl border border-[#E5E7F2] bg-white p-3">
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5146C8]">
                         <Layers className="h-3.5 w-3.5" /> Card Sorting
@@ -455,23 +456,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <div className="mt-1 text-base font-bold text-[#17182D]">88% Success · 74% Direct</div>
                       <div className="text-[11px] text-[#777A91]">First Click, Time &amp; Path Analysis</div>
                     </div>
-                    <div className="col-span-2 rounded-xl border border-[#E5E7F2] bg-white px-3 py-2 text-[11px] text-[#777A91]">
+                    <div className="sm:col-span-2 rounded-xl border border-[#E5E7F2] bg-white px-3 py-2 text-[11px] text-[#777A91]">
                       Insert IA trees &amp; Treejack reports directly onto your whiteboard canvas in one click.
                     </div>
                   </div>
                 )}
 
-                {/* Animated Live Remote Cursors (only on whiteboard/diagram/retro tabs) */}
+                {/* Animated Live Remote Cursors (anchored in bottom margin so card text stays clear) */}
                 {activeCanvasTab !== 'research' && (
                   <>
-                    <div className="animate-cursor-a pointer-events-none absolute left-10 top-10 flex items-center gap-1">
-                      <span className="h-3 w-3 rounded-full bg-[#5146C8] ring-2 ring-white" />
+                    <div className="animate-cursor-a pointer-events-none absolute left-3 bottom-2 flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#5146C8] ring-2 ring-white" />
                       <span className="rounded-md bg-[#5146C8] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-xs">
                         Maya (Designer)
                       </span>
                     </div>
-                    <div className="animate-cursor-b pointer-events-none absolute right-10 bottom-8 flex items-center gap-1">
-                      <span className="h-3 w-3 rounded-full bg-[#249B70] ring-2 ring-white" />
+                    <div className="animate-cursor-b pointer-events-none absolute right-3 bottom-2 flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#249B70] ring-2 ring-white" />
                       <span className="rounded-md bg-[#249B70] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-xs">
                         Liam (Architect)
                       </span>
@@ -673,10 +674,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   setContactSent(false);
                   setContactEmail(e.target.value);
                 }}
-                placeholder="Your work email (e.g., team@company.com)"
+                placeholder="Your work email (team@company.com)"
                 className="h-9 w-full rounded-xl border border-[#E5E7F2] bg-white px-3 text-xs outline-none focus:border-[#5146C8]"
               />
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   required
                   value={contactMsg}
@@ -689,7 +690,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#17182D] px-4 text-xs font-semibold text-white hover:opacity-90"
+                  className="inline-flex h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[#17182D] px-4 text-xs font-semibold text-white hover:opacity-90"
                 >
                   <Send className="h-3.5 w-3.5" />
                   Send
