@@ -64,6 +64,22 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
         prompt: request.body.prompt ?? '',
       };
 
+      // Prevent duplicate concurrent AI jobs of the same type on the same board
+      const existing = await pool.query<{ id: string; status: string; progress: number }>(
+        `SELECT id, status, progress FROM ai_jobs
+         WHERE board_id = $1 AND type = $2 AND status IN ('queued', 'running')
+         ORDER BY created_at DESC LIMIT 1`,
+        [boardId, jobType]
+      );
+      if (existing.rows.length > 0) {
+        return reply.code(202).send({
+          jobId: existing.rows[0].id,
+          status: existing.rows[0].status,
+          progress: existing.rows[0].progress,
+          deduped: true,
+        });
+      }
+
       const res = await pool.query<{ id: string }>(
         `INSERT INTO ai_jobs (board_id, user_id, type, status, progress, payload)
          VALUES ($1, $2, $3, 'queued', 0, $4)
@@ -82,6 +98,29 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       }
 
       return reply.code(202).send({ jobId, status: 'queued', progress: 0 });
+    }
+  );
+
+  // Cancel an in-flight AI job
+  app.post<{ Params: { boardId: string; jobId: string } }>(
+    '/api/boards/:boardId/ai/jobs/:jobId/cancel',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const bParsed = uuidSchema.safeParse(request.params.boardId);
+      const jParsed = uuidSchema.safeParse(request.params.jobId);
+      if (!bParsed.success || !jParsed.success) {
+        return reply.code(400).send({ error: 'Invalid ID' });
+      }
+      const role = await getBoardRole(bParsed.data, request.user.id);
+      if (!canComment(role)) {
+        return reply.code(403).send({ error: 'Forbidden' });
+      }
+      await pool.query(
+        `UPDATE ai_jobs SET status = 'failed', error = 'Cancelled by user', updated_at = NOW()
+         WHERE id = $1 AND board_id = $2 AND status IN ('queued', 'running')`,
+        [jParsed.data, bParsed.data]
+      );
+      return { cancelled: true };
     }
   );
 

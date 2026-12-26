@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   Bell,
   Check,
   ChevronDown,
   Circle,
+  Copy,
   Download,
   FolderTree,
   Frame,
@@ -26,6 +29,7 @@ import {
   StickyNote,
   Sun,
   Timer,
+  Trash2,
   Type,
   Undo2,
   UserCheck,
@@ -34,7 +38,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import type { BoardRole } from '@mirro/shared';
+import type { BoardObject, BoardRole } from '@mirro/shared';
 import { canAdmin, canEdit } from '@mirro/shared';
 import { apiFetch, getToken, setToken } from './api';
 import { WhiteboardCanvas, type ToolType } from './components/WhiteboardCanvas';
@@ -45,6 +49,7 @@ import { HelpTutorialModal } from './components/HelpTutorialModal';
 import { LandingPage } from './components/LandingPage';
 import { TreeTestingModal } from './components/TreeTestingModal';
 import { useBoardSync } from './yjs/useBoardSync';
+import { useDismissible } from './hooks/useDismissible';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
 import { downloadPng, downloadSvg, exportPdf } from './utils/exportBoard';
 
@@ -133,6 +138,12 @@ function BoardView({
 
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const templateAppliedRef = useRef(false);
+  const clipboardRef = useRef<BoardObject[]>([]);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const timerMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useDismissible(exportMenuRef, showExport, () => setShowExport(false));
+  useDismissible(timerMenuRef, showTimer, () => setShowTimer(false));
 
   const {
     objects,
@@ -172,7 +183,7 @@ function BoardView({
     }
   }, [initialTemplate, role, status, upsertObject]);
 
-  // Keyboard shortcuts for tools, duplicate (Ctrl/Cmd+D), and Escape
+  // Keyboard shortcuts: tools, duplicate (Ctrl+D), copy/paste (Ctrl+C/V), layer order ([ / ]), Escape
   useEffect(() => {
     const map: Record<string, ToolType> = {
       v: 'select',
@@ -186,6 +197,23 @@ function BoardView({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c') {
+        if (selectedIds.length === 0) return;
+        clipboardRef.current = objects.filter((o) => selectedIds.includes(o.id) && o.type !== 'connector');
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v') {
+        if (!canEdit(role) || clipboardRef.current.length === 0) return;
+        e.preventDefault();
+        const pastedIds: string[] = [];
+        for (const item of clipboardRef.current) {
+          const newId = crypto.randomUUID();
+          upsertObject({ ...item, id: newId, x: item.x + 32, y: item.y + 32 });
+          pastedIds.push(newId);
+        }
+        setSelectedIds(pastedIds);
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
@@ -207,9 +235,20 @@ function BoardView({
         if (newIds.length > 0) setSelectedIds(newIds);
         return;
       }
+      if (e.key === ']' && canEdit(role) && selectedIds.length > 0) {
+        const maxZ = Math.max(0, ...objects.map((o) => o.zIndex ?? 0));
+        selectedIds.forEach((id, idx) => upsertObject({ id, zIndex: maxZ + idx + 1 }));
+        return;
+      }
+      if (e.key === '[' && canEdit(role) && selectedIds.length > 0) {
+        const minZ = Math.min(0, ...objects.map((o) => o.zIndex ?? 0));
+        selectedIds.forEach((id) => upsertObject({ id, zIndex: minZ - 1 }));
+        return;
+      }
       if (e.key === 'Escape') {
         setSelectedIds([]);
         setShowHelp(false);
+        setShowTreeTest(false);
         return;
       }
       if (e.metaKey || e.ctrlKey) return;
@@ -358,7 +397,7 @@ function BoardView({
             <span className="hidden sm:inline">History</span>
           </button>
 
-          <div className="relative">
+          <div ref={exportMenuRef} className="relative">
             <button
               onClick={() => setShowExport((v) => !v)}
               className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
@@ -367,7 +406,7 @@ function BoardView({
               <span className="hidden sm:inline">Export</span>
             </button>
             {showExport && (
-              <div className="studio-panel absolute right-0 top-10 z-40 w-40 rounded-xl p-1.5">
+              <div className="studio-panel absolute right-0 top-10 z-40 w-40 rounded-xl p-1.5 animate-fade-up">
                 <button
                   onClick={() => {
                     downloadPng(canvasElRef.current, boardTitle);
@@ -399,7 +438,7 @@ function BoardView({
             )}
           </div>
 
-          <div className="relative">
+          <div ref={timerMenuRef} className="relative">
             <button
               onClick={() => setShowTimer((v) => !v)}
               title="Workshop Timer"
@@ -553,6 +592,27 @@ function BoardView({
                 {stamp}
               </button>
             ))}
+            <span className="mx-1 h-4 w-px bg-[#E2DFD7]" />
+            <button
+              title="Bring to Front (])"
+              onClick={() => {
+                const maxZ = Math.max(0, ...objects.map((o) => o.zIndex ?? 0));
+                selectedIds.forEach((id, idx) => upsertObject({ id, zIndex: maxZ + idx + 1 }));
+              }}
+              className="rounded-lg p-1 text-[#161618] hover:bg-[#EFECE4]"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+            </button>
+            <button
+              title="Send to Back ([)"
+              onClick={() => {
+                const minZ = Math.min(0, ...objects.map((o) => o.zIndex ?? 0));
+                selectedIds.forEach((id) => upsertObject({ id, zIndex: minZ - 1 }));
+              }}
+              className="rounded-lg p-1 text-[#161618] hover:bg-[#EFECE4]"
+            >
+              <ArrowDown className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
@@ -856,12 +916,42 @@ export function App() {
   const [welcomeBanner, setWelcomeBanner] = useState<string | null>(null);
   const [showProfile, setShowProfile] = useState(false);
   const [showWsMenu, setShowWsMenu] = useState(false);
+  const [sortBy, setSortBy] = useState<'recent' | 'name'>('recent');
+  const wsMenuRef = useRef<HTMLDivElement | null>(null);
+  const notifsMenuRef = useRef<HTMLDivElement | null>(null);
+  useDismissible(wsMenuRef, showWsMenu, () => setShowWsMenu(false));
+  useDismissible(notifsMenuRef, showNotifs, () => setShowNotifs(false));
+
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('mirro_theme') === 'dark');
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
     localStorage.setItem('mirro_theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
+
+  const openBoard = (boardId: string) => {
+    setActiveBoardId(boardId);
+    const url = new URL(window.location.href);
+    url.searchParams.set('boardId', boardId);
+    window.history.pushState({ boardId }, '', url.toString());
+  };
+
+  const closeBoard = () => {
+    setPendingTemplate(null);
+    setActiveBoardId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('boardId');
+    window.history.pushState({}, '', url.toString());
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      setActiveBoardId(params.get('boardId'));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -987,18 +1077,36 @@ export function App() {
         initialTemplate={pendingTemplate}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((d) => !d)}
-        onBack={() => {
-          setPendingTemplate(null);
-          setActiveBoardId(null);
-        }}
+        onBack={closeBoard}
       />
     );
   }
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const filteredBoards = boards.filter((b) =>
-    b.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const hour = new Date().getHours();
+  const timeGreeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const filteredBoards = boards
+    .filter((b) => b.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) =>
+      sortBy === 'name'
+        ? a.title.localeCompare(b.title)
+        : new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+    );
+
+  const handleDuplicateBoard = async (e: React.MouseEvent, boardId: string) => {
+    e.stopPropagation();
+    const res = await apiFetch<{ board: BoardSummary }>(`/api/boards/${boardId}/duplicate`, {
+      method: 'POST',
+    });
+    setBoards((prev) => [res.board, ...prev]);
+  };
+
+  const handleDeleteBoard = async (e: React.MouseEvent, boardId: string) => {
+    e.stopPropagation();
+    if (!window.confirm('Delete this board permanently?')) return;
+    await apiFetch(`/api/boards/${boardId}`, { method: 'DELETE' });
+    setBoards((prev) => prev.filter((b) => b.id !== boardId));
+  };
 
   return (
     <div className="min-h-screen bg-[#F6F4EF]">
@@ -1006,7 +1114,7 @@ export function App() {
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-4">
             <span className="font-editorial text-2xl text-[#D94E28]">Mirro</span>
-            <div className="relative">
+            <div ref={wsMenuRef} className="relative">
               <button
                 type="button"
                 aria-expanded={showWsMenu}
@@ -1041,7 +1149,7 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="relative">
+            <div ref={notifsMenuRef} className="relative">
               <button
                 onClick={() => setShowNotifs((v) => !v)}
                 className="relative rounded-xl border border-[#E2DFD7] p-2 text-[#161618] hover:bg-[#F6F4EF]"
@@ -1054,7 +1162,7 @@ export function App() {
                 )}
               </button>
               {showNotifs && (
-                <div className="studio-panel absolute right-0 top-12 z-40 w-80 rounded-2xl p-3">
+                <div className="studio-panel absolute right-0 top-12 z-40 w-80 rounded-2xl p-3 animate-fade-up">
                   <div className="border-b border-[#E2DFD7] pb-2 text-xs font-semibold text-[#161618]">
                     Notifications
                   </div>
@@ -1067,7 +1175,7 @@ export function App() {
                         key={n.id}
                         onClick={() => {
                           void markNotificationRead(n.id);
-                          setActiveBoardId(n.board_id);
+                          openBoard(n.board_id);
                           setShowNotifs(false);
                         }}
                         className={`w-full rounded-xl border p-2.5 text-left text-xs transition ${
@@ -1131,13 +1239,15 @@ export function App() {
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="font-editorial text-3xl text-[#161618]">Studio Boards</h1>
+            <h1 className="font-editorial text-3xl text-[#161618]">
+              {timeGreeting}, {user.name.split(' ')[0]}
+            </h1>
             <p className="text-xs text-[#65635D]">
-              Create a blank canvas or launch from an engineering & UX research template.
+              Create a blank canvas or launch from an engineering &amp; UX research template.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#65635D]" />
               <input
@@ -1147,6 +1257,15 @@ export function App() {
                 className="rounded-xl border border-[#E2DFD7] bg-white pl-8 pr-3 py-2 text-xs outline-none focus:border-[#D94E28]"
               />
             </div>
+            <select
+              aria-label="Sort boards"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'recent' | 'name')}
+              className="rounded-xl border border-[#E2DFD7] bg-white px-2.5 py-2 text-xs font-medium text-[#161618]"
+            >
+              <option value="recent">Recently updated</option>
+              <option value="name">Alphabetical</option>
+            </select>
             <button
               onClick={() => setShowTemplateModal(true)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#D94E28] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#BF411E]"
@@ -1186,23 +1305,48 @@ export function App() {
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredBoards.map((b) => (
-              <button
+              <div
                 key={b.id}
-                onClick={() => setActiveBoardId(b.id)}
-                className="group rounded-2xl border border-[#E2DFD7] bg-white p-5 text-left transition hover:border-[#D94E28]/60 hover:shadow-md"
+                onClick={() => openBoard(b.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') openBoard(b.id);
+                }}
+                className="group cursor-pointer rounded-2xl border border-[#E2DFD7] bg-white p-5 text-left transition hover:border-[#D94E28]/60 hover:shadow-md"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#161618] group-hover:text-[#D94E28]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-semibold text-[#161618] group-hover:text-[#D94E28]">
                     {b.title}
                   </span>
-                  <span className="font-mono-tech rounded-md bg-[#EFECE4] px-2 py-0.5 text-[10px] uppercase text-[#65635D]">
+                  <span className="font-mono-tech shrink-0 rounded-md bg-[#EFECE4] px-2 py-0.5 text-[10px] uppercase text-[#65635D]">
                     {b.role}
                   </span>
                 </div>
-                <p className="mt-3 text-xs text-[#65635D]">
-                  Updated {new Date(b.updated_at).toLocaleDateString()}
-                </p>
-              </button>
+                <div className="mt-4 flex items-center justify-between text-xs text-[#65635D]">
+                  <span>Updated {new Date(b.updated_at).toLocaleDateString()}</span>
+                  <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                    <button
+                      type="button"
+                      title="Duplicate board"
+                      onClick={(e) => void handleDuplicateBoard(e, b.id)}
+                      className="rounded-lg p-1 hover:bg-[#EFECE4] hover:text-[#161618]"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    {b.role === 'owner' && (
+                      <button
+                        type="button"
+                        title="Delete board"
+                        onClick={(e) => void handleDeleteBoard(e, b.id)}
+                        className="rounded-lg p-1 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         )}

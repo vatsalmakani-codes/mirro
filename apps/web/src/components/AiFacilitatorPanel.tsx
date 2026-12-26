@@ -172,7 +172,24 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
           <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
             <div className="flex items-center justify-between font-medium text-[#161618]">
               <span className="capitalize">{job.type} · {job.status}</span>
-              <span className="font-mono-tech">{job.progress}%</span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono-tech">{job.progress}%</span>
+                {busy && (
+                  <button
+                    onClick={async () => {
+                      await apiFetch(`/api/boards/${boardId}/ai/jobs/${job.id}/cancel`, {
+                        method: 'POST',
+                      }).catch(() => {});
+                      setJob((prev) =>
+                        prev ? { ...prev, status: 'failed', error: 'Cancelled by user' } : null
+                      );
+                    }}
+                    className="text-[11px] font-semibold text-rose-600 hover:underline"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             </div>
             <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2DFD7]">
               <div

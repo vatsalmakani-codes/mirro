@@ -250,4 +250,103 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
       return { boardId: link.board_id, role: finalRole };
     }
   );
+
+  app.patch<{
+    Params: { boardId: string };
+    Body: { title?: string };
+  }>(
+    '/api/boards/:boardId',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const { boardId } = request.params;
+      const role = await getBoardRole(boardId, request.user.id);
+      if (!canAdmin(role)) {
+        return reply.code(403).send({ error: 'Only board owners can update board settings' });
+      }
+      const title = request.body?.title?.trim();
+      if (!title) return reply.code(400).send({ error: 'title is required' });
+
+      const res = await pool.query(
+        `UPDATE boards SET title = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
+        [title, boardId]
+      );
+      if (res.rows.length === 0) return reply.code(404).send({ error: 'Board not found' });
+      return { board: res.rows[0] };
+    }
+  );
+
+  app.post<{ Params: { boardId: string } }>(
+    '/api/boards/:boardId/duplicate',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const { boardId } = request.params;
+      const role = await getBoardRole(boardId, request.user.id);
+      if (!canView(role)) {
+        return reply.code(403).send({ error: 'Forbidden' });
+      }
+
+      const srcRes = await pool.query<{ workspace_id: string; title: string }>(
+        `SELECT workspace_id, title FROM boards WHERE id = $1`,
+        [boardId]
+      );
+      const src = srcRes.rows[0];
+      if (!src) return reply.code(404).send({ error: 'Board not found' });
+
+      const client = await pool.connect();
+      let newBoardId = '';
+      let newBoardRow: Record<string, unknown> = {};
+      try {
+        await client.query('BEGIN');
+        const bRes = await client.query(
+          `INSERT INTO boards (workspace_id, title, created_by) VALUES ($1, $2, $3) RETURNING *`,
+          [src.workspace_id, `${src.title} (Copy)`, request.user.id]
+        );
+        newBoardRow = bRes.rows[0];
+        newBoardId = String(newBoardRow.id);
+        await client.query(
+          `INSERT INTO board_permissions (board_id, user_id, role) VALUES ($1, $2, 'owner')`,
+          [newBoardId, request.user.id]
+        );
+        await client.query('COMMIT');
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+
+      // Copy CRDT objects into new room
+      const { roomManager } = await import('../yjs/roomManager.js');
+      const { docToObjectsArray, getObjectsMap, writeObjectToYMap } = await import('@mirro/shared');
+      const Y = await import('yjs');
+      const srcRoom = await roomManager.getOrCreateRoom(boardId);
+      const dstRoom = await roomManager.getOrCreateRoom(newBoardId);
+      const objects = docToObjectsArray(srcRoom.doc);
+      const dstMap = getObjectsMap(dstRoom.doc);
+      dstRoom.doc.transact(() => {
+        for (const obj of objects) {
+          const yObj = new Y.Map<unknown>();
+          writeObjectToYMap(yObj, obj);
+          dstMap.set(obj.id, yObj);
+        }
+      }, 'duplicate');
+      await dstRoom.compactSnapshot('Duplicated board', request.user.id);
+
+      return reply.code(201).send({ board: { ...newBoardRow, role: 'owner' } });
+    }
+  );
+
+  app.delete<{ Params: { boardId: string } }>(
+    '/api/boards/:boardId',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const { boardId } = request.params;
+      const role = await getBoardRole(boardId, request.user.id);
+      if (!canAdmin(role)) {
+        return reply.code(403).send({ error: 'Only board owners can delete boards' });
+      }
+      await pool.query(`DELETE FROM boards WHERE id = $1`, [boardId]);
+      return { deleted: true };
+    }
+  );
 }
