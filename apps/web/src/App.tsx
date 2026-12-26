@@ -54,6 +54,8 @@ import { ToastBanner, type ToastMessage } from './components/ToastBanner';
 import { MindoraLogo } from './components/MindoraLogo';
 import { ProductGuide } from './components/ProductGuide';
 import { ProfileModal, type ProfileUser } from './components/ProfileModal';
+import { ConfirmDialog, PromptDialog } from './components/MindoraDialog';
+import { SearchInput, SplashScreen } from './components/ui';
 import { useBoardSync } from './yjs/useBoardSync';
 import { useDismissible } from './hooks/useDismissible';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
@@ -120,6 +122,8 @@ function BoardView({
   const [showHelp, setShowHelp] = useState(false);
   const [showTreeTest, setShowTreeTest] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
+  const [showCheckpointPrompt, setShowCheckpointPrompt] = useState(false);
+  const [showVoicePrompt, setShowVoicePrompt] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [listening, setListening] = useState(false);
@@ -266,9 +270,12 @@ function BoardView({
     setVersions(res.versions);
   };
 
-  const handleCreateCheckpoint = async () => {
-    const label = window.prompt('Checkpoint name:', `Snapshot ${new Date().toLocaleTimeString()}`);
-    if (label === null) return;
+  const handleCreateCheckpoint = () => {
+    setShowCheckpointPrompt(true);
+  };
+
+  const submitCheckpoint = async (label: string) => {
+    setShowCheckpointPrompt(false);
     await apiFetch(`/api/boards/${boardId}/history`, {
       method: 'POST',
       body: JSON.stringify({ label }),
@@ -669,19 +676,7 @@ function BoardView({
                 (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown }).SpeechRecognition ||
                 (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
               if (!SpeechRec) {
-                const spoken = window.prompt('Voice fallback — dictate sticky note text:');
-                if (spoken?.trim()) {
-                  upsertObject({
-                    id: crypto.randomUUID(),
-                    type: 'sticky',
-                    x: (window.innerWidth / 2 - pan.x) / zoom - 90,
-                    y: (window.innerHeight / 2 - pan.y) / zoom - 70,
-                    w: 180,
-                    h: 140,
-                    text: spoken.trim(),
-                    color: '#FEF08A',
-                  });
-                }
+                setShowVoicePrompt(true);
                 return;
               }
               const rec = new SpeechRec() as {
@@ -873,6 +868,36 @@ function BoardView({
           onClose={() => setShowTreeTest(false)}
         />
       )}
+      <PromptDialog
+        open={showCheckpointPrompt}
+        title="Save Version Checkpoint"
+        label="Checkpoint label"
+        defaultValue={`Snapshot ${new Date().toLocaleTimeString()}`}
+        confirmLabel="Save Checkpoint"
+        onConfirm={(val) => void submitCheckpoint(val)}
+        onCancel={() => setShowCheckpointPrompt(false)}
+      />
+      <PromptDialog
+        open={showVoicePrompt}
+        title="Dictate Sticky Note"
+        label="Sticky note text"
+        placeholder="Type or paste dictated note..."
+        confirmLabel="Add Sticky Note"
+        onConfirm={(spoken) => {
+          setShowVoicePrompt(false);
+          upsertObject({
+            id: crypto.randomUUID(),
+            type: 'sticky',
+            x: (window.innerWidth / 2 - pan.x) / zoom - 90,
+            y: (window.innerHeight / 2 - pan.y) / zoom - 70,
+            w: 180,
+            h: 140,
+            text: spoken,
+            color: '#FEF08A',
+          });
+        }}
+        onCancel={() => setShowVoicePrompt(false)}
+      />
 
       <WhiteboardCanvas
         objects={objects}
@@ -921,6 +946,7 @@ export function App() {
   const [dashboardTab, setDashboardTab] = useState<'boards' | 'research'>('boards');
   const [showProfile, setShowProfile] = useState(false);
   const [showWsMenu, setShowWsMenu] = useState(false);
+  const [deleteBoardTarget, setDeleteBoardTarget] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'recent' | 'name'>('recent');
   const wsMenuRef = useRef<HTMLDivElement | null>(null);
   const notifsMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1054,11 +1080,7 @@ export function App() {
   }
 
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-[#F6F4EF] text-sm text-[#65635D]">
-        Preparing Mindora Studio...
-      </div>
-    );
+    return <SplashScreen />;
   }
 
   if (!user) {
@@ -1118,11 +1140,22 @@ export function App() {
     setBoards((prev) => [res.board, ...prev]);
   };
 
-  const handleDeleteBoard = async (e: React.MouseEvent, boardId: string) => {
+  const handleDeleteBoard = (e: React.MouseEvent, boardId: string) => {
     e.stopPropagation();
-    if (!window.confirm('Delete this board permanently?')) return;
-    await apiFetch(`/api/boards/${boardId}`, { method: 'DELETE' });
-    setBoards((prev) => prev.filter((b) => b.id !== boardId));
+    setDeleteBoardTarget(boardId);
+  };
+
+  const confirmDeleteBoard = async () => {
+    if (!deleteBoardTarget) return;
+    await apiFetch(`/api/boards/${deleteBoardTarget}`, { method: 'DELETE' });
+    setBoards((prev) => prev.filter((b) => b.id !== deleteBoardTarget));
+    setDeleteBoardTarget(null);
+    setToast({
+      id: String(Date.now()),
+      kind: 'success',
+      title: 'Board deleted',
+      subtitle: 'The board has been removed from your workspace.',
+    });
   };
 
   return (
@@ -1297,27 +1330,25 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#65635D]" />
-              <input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter boards..."
-                className="rounded-xl border border-[#E2DFD7] bg-white pl-8 pr-3 py-2 text-xs outline-none focus:border-[#D94E28]"
-              />
-            </div>
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Filter boards..."
+              ariaLabel="Filter boards"
+              className="w-48"
+            />
             <select
               aria-label="Sort boards"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'recent' | 'name')}
-              className="rounded-xl border border-[#E2DFD7] bg-white px-2.5 py-2 text-xs font-medium text-[#161618]"
+              className="h-9 rounded-xl border border-[#E2DFD7] bg-white px-2.5 text-xs font-medium text-[#161618]"
             >
               <option value="recent">Recently updated</option>
               <option value="name">Alphabetical</option>
             </select>
             <button
               onClick={() => setShowTemplateModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#D94E28] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#BF411E]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#D94E28] px-4 text-xs font-semibold text-white transition hover:bg-[#BF411E]"
             >
               <Plus className="h-4 w-4" />
               New Board
@@ -1350,6 +1381,19 @@ export function App() {
                 </button>
               ))}
             </div>
+          </div>
+        ) : filteredBoards.length === 0 ? (
+          <div className="mt-6 rounded-2xl border border-[#E2DFD7] bg-white p-8 text-center animate-fade-up">
+            <h3 className="text-sm font-semibold text-[#161618]">No results found</h3>
+            <p className="mt-1 text-xs text-[#65635D]">
+              We couldn&apos;t find any board matching &ldquo;{searchQuery}&rdquo;. Try another keyword.
+            </p>
+            <button
+              onClick={() => setSearchQuery('')}
+              className="mt-3 rounded-xl border border-[#E2DFD7] px-3.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
+            >
+              Clear search
+            </button>
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1551,6 +1595,15 @@ export function App() {
           onClose={() => setShowProfile(false)}
         />
       )}
+      <ConfirmDialog
+        open={Boolean(deleteBoardTarget)}
+        title="Delete board?"
+        description="Are you sure you want to delete this board? This action cannot be undone."
+        confirmLabel="Delete board"
+        variant="danger"
+        onConfirm={() => void confirmDeleteBoard()}
+        onCancel={() => setDeleteBoardTarget(null)}
+      />
       <footer className="mx-auto mt-10 max-w-6xl border-t border-[#E2DFD7] px-6 py-5 text-center text-[11px] text-[#65635D]">
         © 2026 Mindora Studio · Collaborative Whiteboard &amp; UX Research Platform · All rights reserved.
       </footer>

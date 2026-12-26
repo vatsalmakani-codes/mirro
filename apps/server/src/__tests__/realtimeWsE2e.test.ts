@@ -84,7 +84,7 @@ describe('Realtime 6-Client WebSocket Concurrency + REST Eval E2E', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) await app.close();
   });
 
   it('syncs 6 concurrent WebSocket editors + 1 REST create with zero lost edits and blocks viewer mutations', async () => {

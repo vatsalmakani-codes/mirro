@@ -11,6 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch, getToken } from '../api';
+import { ConfirmDialog } from './MindoraDialog';
+import { SearchInput } from './ui';
 
 export interface ResearchStudySummary {
   id: string;
@@ -76,6 +78,8 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
   const [correctNodeId, setCorrectNodeId] = useState('payment-history');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<AnalyticsPayload | null>(null);
+  const [studySearch, setStudySearch] = useState('');
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const loadStudies = async () => {
     setLoading(true);
@@ -186,12 +190,18 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
     URL.revokeObjectURL(url);
   };
 
-  const handleDelete = async (studyId: string) => {
-    if (!window.confirm('Delete this research study and all participant responses?')) return;
-    await apiFetch(`/api/research/studies/${studyId}`, { method: 'DELETE' });
-    setStudies((prev) => prev.filter((s) => s.id !== studyId));
-    if (analytics?.study.id === studyId) setAnalytics(null);
+  const confirmDelete = async () => {
+    if (!deleteTargetId) return;
+    await apiFetch(`/api/research/studies/${deleteTargetId}`, { method: 'DELETE' });
+    setStudies((prev) => prev.filter((s) => s.id !== deleteTargetId));
+    if (analytics?.study.id === deleteTargetId) setAnalytics(null);
+    setDeleteTargetId(null);
+    onNotify('Study deleted', 'The research study and its responses were removed.');
   };
+
+  const filteredStudies = studies.filter((s) =>
+    s.title.toLowerCase().includes(studySearch.toLowerCase())
+  );
 
   return (
     <div className="space-y-6 animate-fade-up">
@@ -203,13 +213,22 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
             and CSV/JSON exports.
           </p>
         </div>
-        <button
-          onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#D94E28] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#BF411E]"
-        >
-          <Plus className="h-4 w-4" />
-          New Research Study
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SearchInput
+            value={studySearch}
+            onChange={setStudySearch}
+            placeholder="Search studies..."
+            ariaLabel="Search research studies"
+            className="w-48"
+          />
+          <button
+            onClick={() => setShowCreate(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#D94E28] px-4 text-xs font-semibold text-white transition hover:bg-[#BF411E]"
+          >
+            <Plus className="h-4 w-4" />
+            New Research Study
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -232,9 +251,22 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
             Create First Study
           </button>
         </div>
+      ) : filteredStudies.length === 0 ? (
+        <div className="rounded-2xl border border-[#E2DFD7] bg-white p-8 text-center">
+          <h3 className="text-sm font-semibold text-[#161618]">No matching research studies</h3>
+          <p className="mt-1 text-xs text-[#65635D]">
+            We couldn&apos;t find any study matching &ldquo;{studySearch}&rdquo;.
+          </p>
+          <button
+            onClick={() => setStudySearch('')}
+            className="mt-3 rounded-xl border border-[#E2DFD7] px-3.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
+          >
+            Clear search
+          </button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {studies.map((s) => (
+          {filteredStudies.map((s) => (
             <div
               key={s.id}
               className="rounded-2xl border border-[#E2DFD7] bg-white p-5 transition hover:border-[#D94E28]/50 hover:shadow-sm"
@@ -281,7 +313,7 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
                   CSV
                 </button>
                 <button
-                  onClick={() => void handleDelete(s.id)}
+                  onClick={() => setDeleteTargetId(s.id)}
                   title="Delete study"
                   className="ml-auto rounded-lg p-1.5 text-[#65635D] hover:bg-rose-50 hover:text-rose-600"
                 >
@@ -549,6 +581,15 @@ export const ResearchStudio: React.FC<ResearchStudioProps> = ({ workspaceId, onN
           </form>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTargetId)}
+        title="Delete research study?"
+        description="Are you sure you want to delete this research study and all collected participant responses? This action cannot be undone."
+        confirmLabel="Delete study"
+        variant="danger"
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 };
