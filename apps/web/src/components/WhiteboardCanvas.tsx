@@ -111,6 +111,15 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
   const [spacePressed, setSpacePressed] = useState(false);
+  const [viewportTick, setViewportTick] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setViewportTick((t) => t + 1));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const editable = canEdit(role);
 
@@ -430,7 +439,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     }
 
     ctx.restore();
-  }, [objects, cursors, pan, zoom, selectedIds, editingId, editable, darkMode, canvasBg, showGrid]);
+  }, [objects, cursors, pan, zoom, selectedIds, editingId, editable, darkMode, canvasBg, showGrid, viewportTick]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

@@ -387,7 +387,7 @@ function BoardView({
           </span>
         </div>
 
-        <div className="studio-panel pointer-events-auto flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5">
+        <div className="studio-panel pointer-events-auto flex max-w-full items-center gap-1 sm:gap-1.5 overflow-x-auto rounded-2xl px-2 sm:px-2.5 py-1.5">
           <span className="font-mono-tech hidden md:inline px-2 text-[11px] text-[#777A91]">
             {objects.length} objs · {cursors.length + 1} live
           </span>
@@ -592,7 +592,7 @@ function BoardView({
       </header>
 
       {shareUrl && (
-        <div className="studio-panel absolute top-16 right-3 z-30 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl p-3.5">
+        <div className="studio-panel absolute top-28 sm:top-16 right-3 z-30 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#17182D]">
               Share link copied ({shareRole})
@@ -616,7 +616,7 @@ function BoardView({
       {/* Bottom-Center Tactile Dock */}
       <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 flex flex-col items-center gap-2">
         {selectedIds.length > 0 && canEdit(role) && (
-          <div className="studio-panel pointer-events-auto flex items-center gap-1.5 rounded-full px-3 py-1.5">
+          <div className="studio-panel pointer-events-auto flex max-w-[calc(100vw-1rem)] items-center gap-1.5 overflow-x-auto rounded-full px-3 py-1.5">
             {SWATCHES.map((color) => (
               <button
                 key={color}
@@ -829,17 +829,27 @@ function BoardView({
 
       {/* Version History Drawer */}
       {showHistory && (
-        <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-[calc(100vw-1.5rem)] sm:w-76 flex-col rounded-2xl p-4">
+        <aside className="studio-panel absolute right-3 top-28 sm:top-16 bottom-20 z-30 flex w-[calc(100vw-1.5rem)] sm:w-76 flex-col rounded-2xl p-4">
           <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
             <h3 className="text-sm font-semibold text-[#17182D]">Version History</h3>
-            {canEdit(role) && (
+            <div className="flex items-center gap-1.5">
+              {canEdit(role) && (
+                <button
+                  onClick={handleCreateCheckpoint}
+                  className="rounded-lg bg-[#17182D] px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
+                >
+                  + Checkpoint
+                </button>
+              )}
               <button
-                onClick={handleCreateCheckpoint}
-                className="rounded-lg bg-[#17182D] px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
+                type="button"
+                onClick={() => setShowHistory(false)}
+                aria-label="Close Version History"
+                className="rounded-lg p-1 text-[#777A91] hover:bg-[#E8E9FF]"
               >
-                + Checkpoint
+                <X className="h-4 w-4" />
               </button>
-            )}
+            </div>
           </div>
           <div className="mt-3 flex-1 space-y-2 overflow-y-auto">
             {versions.length === 0 && (
@@ -887,7 +897,7 @@ function BoardView({
       )}
 
       {/* Bottom-Right Zoom, Grid & Minimap Controls */}
-      <div className="studio-panel absolute bottom-4 right-3 z-20 flex items-center gap-1 rounded-xl p-1">
+      <div className="studio-panel absolute bottom-20 sm:bottom-4 right-3 z-20 flex items-center gap-1 rounded-xl p-1">
         <Tooltip content={showGrid ? 'Grid: ON' : 'Grid: OFF'}>
           <button
             type="button"
