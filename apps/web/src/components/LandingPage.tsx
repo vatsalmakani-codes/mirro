@@ -363,7 +363,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </div>
 
-              <div className="relative mt-3 h-72 overflow-hidden rounded-xl border border-dashed border-[#E5E7F2] bg-[#F4F5FF] p-4">
+              <div className="relative mt-3 min-h-[16rem] h-auto sm:h-72 overflow-hidden rounded-xl border border-dashed border-[#E5E7F2] bg-[#F4F5FF] p-4">
                 {activeCanvasTab === 'whiteboard' && (
                   <div className="grid grid-cols-2 gap-3 pt-3 animate-pop-in">
                     <div className="rounded-xl bg-[#FEF08A] p-3 text-slate-900 shadow-xs transition hover:-translate-y-0.5">
@@ -735,7 +735,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-2xl animate-pop-in"
+              className="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-2xl animate-pop-in"
             >
               <div className="flex items-center justify-between">
                 <MindoraLogo size="sm" />

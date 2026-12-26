@@ -22,6 +22,7 @@ import {
   LayoutDashboard,
   LogOut,
   Maximize2,
+  Menu,
   MessageSquare,
   Mic,
   Moon,
@@ -43,6 +44,7 @@ import {
   UserCheck,
   Wifi,
   WifiOff,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -590,7 +592,7 @@ function BoardView({
       </header>
 
       {shareUrl && (
-        <div className="studio-panel absolute top-16 right-3 z-30 w-80 rounded-2xl p-3.5">
+        <div className="studio-panel absolute top-16 right-3 z-30 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#17182D]">
               Share link copied ({shareRole})
@@ -700,7 +702,7 @@ function BoardView({
           </div>
         )}
 
-        <nav className="studio-panel pointer-events-auto flex items-center gap-1 rounded-2xl p-1.5">
+        <nav className="studio-panel pointer-events-auto flex max-w-[calc(100vw-1rem)] items-center gap-1 overflow-x-auto rounded-2xl p-1.5">
           {tools.map((t) => {
             const disabled = !canEdit(role) && t.id !== 'select' && t.id !== 'hand';
             return (
@@ -827,7 +829,7 @@ function BoardView({
 
       {/* Version History Drawer */}
       {showHistory && (
-        <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-76 flex-col rounded-2xl p-4">
+        <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-[calc(100vw-1.5rem)] sm:w-76 flex-col rounded-2xl p-4">
           <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
             <h3 className="text-sm font-semibold text-[#17182D]">Version History</h3>
             {canEdit(role) && (
@@ -869,7 +871,7 @@ function BoardView({
 
       {/* Bottom-Left Minimap */}
       {showMinimap && (
-        <div className="absolute bottom-4 left-3 z-20">
+        <div className="hidden sm:block absolute bottom-4 left-3 z-20">
           <Minimap
             objects={objects}
             pan={pan}
@@ -1080,6 +1082,7 @@ export function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [dashboardTab, setDashboardTab] = useState<'boards' | 'research' | 'tasks'>('boards');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showWsMenu, setShowWsMenu] = useState(false);
@@ -1460,12 +1463,20 @@ export function App() {
 
       {/* Main Studio Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E5E7F2] bg-white/90 px-6 py-3 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#E5E7F2] bg-white/90 px-3 sm:px-6 py-3 backdrop-blur-md">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden rounded-xl border border-[#E5E7F2] p-2 text-[#17182D] transition hover:bg-[#F4F5FF]"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="lg:hidden shrink-0">
               <MindoraLogo size="sm" />
             </div>
-            <div className="flex lg:hidden items-center gap-1 rounded-xl bg-[#E8E9FF] p-1 text-xs">
+            <div className="hidden sm:flex lg:hidden items-center gap-1 rounded-xl bg-[#E8E9FF] p-1 text-xs">
               {(['boards', 'research', 'tasks'] as const).map((t) => (
                 <button
                   key={t}
@@ -1487,7 +1498,7 @@ export function App() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setDashboardTab('tasks')}
@@ -1521,7 +1532,7 @@ export function App() {
                 )}
               </button>
               {showNotifs && (
-                <div className="studio-panel absolute right-0 top-12 z-40 w-80 rounded-2xl p-3 animate-pop-in">
+                <div className="studio-panel absolute right-0 top-12 z-40 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl p-3 animate-pop-in">
                   <div className="border-b border-[#E5E7F2] pb-2 text-xs font-semibold text-[#17182D]">
                     Notifications
                   </div>
@@ -1641,13 +1652,13 @@ export function App() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2.5">
             <SearchInput
               value={searchQuery}
               onChange={setSearchQuery}
               placeholder="Filter boards..."
               ariaLabel="Filter boards"
-              className="w-48"
+              className="w-full sm:w-48"
             />
             <MindoraSelect
               ariaLabel="Sort boards"
@@ -1657,11 +1668,11 @@ export function App() {
                 { value: 'recent', label: 'Recently updated' },
                 { value: 'name', label: 'Alphabetical' },
               ]}
-              className="w-40"
+              className="w-full sm:w-40"
             />
             <button
               onClick={() => setShowTemplateModal(true)}
-              className="mindora-btn-primary inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-xs font-semibold"
+              className="mindora-btn-primary inline-flex h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-[10px] px-3.5 text-xs font-semibold"
             >
               <Plus className="h-4 w-4" />
               New Board
@@ -1905,6 +1916,149 @@ export function App() {
                 </button>
               </div>
             </form>
+          </div>,
+          document.body
+        )}
+      {mobileMenuOpen &&
+        createPortal(
+          <div
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 z-[100] flex lg:hidden bg-black/50 backdrop-blur-xs"
+          >
+            <aside
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-full w-72 max-w-[85vw] flex-col justify-between border-r border-[#E5E7F2] bg-white p-4 shadow-2xl"
+            >
+              <div className="space-y-4 overflow-y-auto">
+                <div className="flex items-center justify-between">
+                  <MindoraLogo size="sm" />
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="rounded-lg p-1.5 text-[#777A91] hover:bg-[#E8E9FF]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div>
+                  <div className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#777A91]">
+                    Workspace
+                  </div>
+                  <div className="space-y-1">
+                    {workspaces.map((ws) => (
+                      <button
+                        key={ws.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveWorkspaceId(ws.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                          ws.id === activeWorkspaceId
+                            ? 'bg-[#E8E9FF] text-[#5146C8] font-semibold'
+                            : 'text-[#17182D] hover:bg-[#F4F5FF]'
+                        }`}
+                      >
+                        <span className="truncate">{ws.name}</span>
+                        {ws.id === activeWorkspaceId && (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-[#5146C8]" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setShowTemplateModal(true);
+                  }}
+                  className="mindora-btn-primary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>New Board</span>
+                </button>
+
+                <nav className="space-y-1">
+                  <div className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#777A91]">
+                    Studio
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDashboardTab('boards');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                      dashboardTab === 'boards'
+                        ? 'bg-[#5146C8]/10 text-[#5146C8]'
+                        : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
+                    }`}
+                  >
+                    <Frame className="h-4 w-4 shrink-0" />
+                    <span>Collaborative Boards</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDashboardTab('research');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                      dashboardTab === 'research'
+                        ? 'bg-[#5146C8]/10 text-[#5146C8]'
+                        : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
+                    }`}
+                  >
+                    <FolderTree className="h-4 w-4 shrink-0" />
+                    <span>UX Research Studio</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDashboardTab('tasks');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                      dashboardTab === 'tasks'
+                        ? 'bg-[#249B70]/10 text-[#249B70]'
+                        : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
+                    }`}
+                  >
+                    <CalendarCheck className="h-4 w-4 shrink-0" />
+                    <span>My Tasks &amp; Notes</span>
+                  </button>
+                </nav>
+              </div>
+
+              <div className="space-y-1.5 border-t border-[#E5E7F2] pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setShowProfile(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#17182D] transition hover:bg-[#E8E9FF]"
+                >
+                  <UserCheck className="h-4 w-4 shrink-0 text-[#249B70]" />
+                  <span className="truncate">{user.name}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setShowSignOutConfirm(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#777A91] transition hover:bg-[#E8E9FF] hover:text-[#17182D]"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </aside>
           </div>,
           document.body
         )}

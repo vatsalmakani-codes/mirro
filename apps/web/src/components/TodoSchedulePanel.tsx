@@ -187,13 +187,13 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify, 
             Private reminders, research follow-ups, and personal workshop notes synced to your account.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <SearchInput
             value={search}
             onChange={setSearch}
             placeholder="Search tasks or notes..."
             ariaLabel="Search personal tasks"
-            className="w-52"
+            className="w-full sm:w-52"
           />
           <div className="flex rounded-xl border border-[#E5E7F2] bg-white p-1 text-xs">
             {(['all', 'upcoming', 'completed'] as const).map((f) => (

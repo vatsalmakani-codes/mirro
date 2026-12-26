@@ -120,7 +120,7 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
   const busy = job?.status === 'queued' || job?.status === 'running';
 
   return (
-    <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-84 flex-col rounded-2xl p-4">
+    <aside className="studio-panel absolute right-3 top-16 bottom-20 z-30 flex w-[calc(100vw-1.5rem)] sm:w-84 flex-col rounded-2xl p-4">
       <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#5146C8]" />

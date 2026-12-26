@@ -689,7 +689,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         onPointerUp={handlePointerUp}
         onDoubleClick={handleDoubleClick}
         onWheel={handleWheel}
-        className={`block h-full w-full ${
+        className={`block h-full w-full touch-none ${
           activeTool === 'hand' || spacePressed
             ? 'cursor-grab active:cursor-grabbing'
             : activeTool !== 'select'
