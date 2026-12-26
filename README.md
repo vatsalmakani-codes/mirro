@@ -100,3 +100,18 @@ flowchart LR
 2. **Redis**: Create a free Redis instance on **Upstash** (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, or `REDIS_URL`).
 3. **Backend (`apps/server`)**: Deploy on **Render** Free Web Service (`pnpm --filter @mirro/server build` → `pnpm --filter @mirro/server start`), setting `JWT_SECRET`, `INTERNAL_AI_SECRET`, `DATABASE_URL`, and `GEMINI_API_KEY` (Google AI Studio Free Tier).
 4. **Frontend (`apps/web`)**: Deploy on **Vercel** Hobby (`pnpm --filter @mirro/web build`, output `apps/web/dist`), setting `VITE_API_URL` and `VITE_WS_URL` to your Render URL.
+
+## Test Logins & Evaluation Access
+
+- **Interactive UI**: Register any new account at [https://mindora-vert.vercel.app](https://mindora-vert.vercel.app) (auto-creates a personal workspace and assigns `owner` role).
+- **Automated Role Tokens (`ENABLE_EVAL_HOOKS=true`)**:
+  ```bash
+  curl -X POST https://<your-server-url>/api/eval/session
+  ```
+  Returns `board_id`, `owner_token`, `editor_token`, `commenter_token`, and `viewer_token` for testing all 4 RBAC roles.
+
+## AI Usage Log
+
+- **Development Assistance**: Used AI coding assistants for initial monorepo scaffolding, Vitest concurrency test generation, and UI/UX refactoring, with all code reviewed, tested, and verified locally and in CI.
+- **Runtime AI Facilitator**: Uses Google Gemini Free Tier (`apps/worker`) with deterministic local fallbacks (`apps/web/src/utils/localAi.ts`) for sticky-note clustering, text-to-diagram generation, board summaries, and design critiques.
+

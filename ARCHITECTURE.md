@@ -60,3 +60,18 @@ Roles (`owner > editor > commenter > viewer`) are enforced on every REST endpoin
 - AI jobs (`cluster`, `diagram`, `summary`, `critique`) run asynchronously via Redis queue (`apps/worker`) with live progress (`queued` → `running` → `completed`).
 - When complete, the worker posts the resulting object mutations to the server's internal CRDT endpoint (`INTERNAL_AI_SECRET`), which applies them inside `doc.transact(..., 'ai')` and broadcasts `MSG_AI_UPDATE` over WebSocket.
 - Every client's `Y.UndoManager` tracks `Set([null, 'local', 'ai'])`, so **any connected editor can press `Ctrl+Z` to undo AI changes cleanly**.
+
+## 6. Data Model (PostgreSQL)
+
+- **Identity & Access**: `users`, `workspaces`, `workspace_members` (`owner | editor | commenter | viewer`), `boards`, `board_permissions`, `share_links` (role-scoped invite tokens).
+- **CRDT Persistence & History**: `board_snapshots` (`BYTEA` full `Y.Doc` state + `version` + `label`) and `board_updates` (`BIGSERIAL`, incremental `BYTEA` deltas compacted every 50 updates).
+- **Collaboration & Async AI**: `comments` (object-anchored threads + `@mentions` + `resolved`), `notifications`, `ai_jobs` (`queued | running | completed | failed`, `progress`).
+- **UX Research & Productivity**: `research_studies` (`card_sorting | tree_testing`), `research_responses`, and `user_todos` (personal tasks, schedules, reminders, notes).
+
+## 7. Trade-offs
+
+- **HTML5 2D Canvas + Viewport Culling vs. DOM/SVG Nodes**: Rendering 2,000+ objects in DOM causes layout thrashing during pan/zoom; Canvas 2D with bounding-box culling keeps pan/zoom at 60fps.
+- **Yjs Binary Snapshots + Delta Compaction vs. Row-per-Object SQL**: Storing `Y.Doc` binary updates preserves exact CRDT tombstones and Lamport clocks for conflict-free offline `y-indexeddb` merges while keeping 2,000-object loads under 400ms.
+- **Shared `'ai'` Origin Undo vs. Global Board Lock**: Tracking `Set([null, 'local', 'ai'])` in each user's `Y.UndoManager` isolates manual edits per user while letting anyone undo AI-generated edits without blocking concurrent collaborators.
+- **Zero-Cost Hybrid AI**: Combines free-tier Gemini in `apps/worker` with deterministic local clustering/diagram/summary fallbacks so the facilitator never fails offline or under rate limits.
+
