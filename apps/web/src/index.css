@@ -41,3 +41,38 @@ body,
     0 8px 24px -4px rgba(22, 22, 24, 0.06);
   backdrop-filter: blur(10px);
 }
+
+@keyframes floatCursorA {
+  0%, 100% { transform: translate(0px, 0px); }
+  33% { transform: translate(54px, 28px); }
+  66% { transform: translate(18px, -16px); }
+}
+
+@keyframes floatCursorB {
+  0%, 100% { transform: translate(0px, 0px); }
+  40% { transform: translate(-48px, 22px); }
+  75% { transform: translate(-12px, -24px); }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-cursor-a {
+  animation: floatCursorA 7s ease-in-out infinite;
+}
+
+.animate-cursor-b {
+  animation: floatCursorB 8.5s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}

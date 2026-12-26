@@ -20,6 +20,7 @@ import {
   Sparkles,
   Square,
   StickyNote,
+  Timer,
   Type,
   Undo2,
   Wifi,
@@ -35,6 +36,7 @@ import { Minimap } from './components/Minimap';
 import { CommentsPanel, type BoardComment } from './components/CommentsPanel';
 import { AiFacilitatorPanel } from './components/AiFacilitatorPanel';
 import { HelpTutorialModal } from './components/HelpTutorialModal';
+import { LandingPage } from './components/LandingPage';
 import { useBoardSync } from './yjs/useBoardSync';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
 import { downloadPng, downloadSvg, exportPdf } from './utils/exportBoard';
@@ -98,7 +100,19 @@ function BoardView({
   const [showComments, setShowComments] = useState(false);
   const [showAi, setShowAi] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showTimer, setShowTimer] = useState(false);
+  const [timerSeconds, setTimerSeconds] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
   const [listening, setListening] = useState(false);
+
+  useEffect(() => {
+    if (!timerRunning || timerSeconds <= 0) {
+      if (timerSeconds === 0 && timerRunning) setTimerRunning(false);
+      return;
+    }
+    const id = window.setInterval(() => setTimerSeconds((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, [timerRunning, timerSeconds]);
   const [showExport, setShowExport] = useState(false);
   const [versions, setVersions] = useState<SnapshotVersion[]>([]);
   const [comments, setComments] = useState<BoardComment[]>([]);
@@ -373,6 +387,57 @@ function BoardView({
             )}
           </div>
 
+          <div className="relative">
+            <button
+              onClick={() => setShowTimer((v) => !v)}
+              title="Workshop Timer"
+              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+                timerRunning
+                  ? 'bg-[#1F6E58] text-white'
+                  : 'text-[#161618] hover:bg-[#EFECE4]'
+              }`}
+            >
+              <Timer className="h-3.5 w-3.5" />
+              {timerSeconds > 0 && (
+                <span className="font-mono-tech">
+                  {Math.floor(timerSeconds / 60)}:{String(timerSeconds % 60).padStart(2, '0')}
+                </span>
+              )}
+            </button>
+            {showTimer && (
+              <div className="studio-panel absolute right-0 top-10 z-40 w-48 rounded-xl p-2.5 text-xs">
+                <div className="font-semibold text-[#161618]">Workshop Timer</div>
+                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                  {[60, 180, 300, 600].map((sec) => (
+                    <button
+                      key={sec}
+                      onClick={() => {
+                        setTimerSeconds(sec);
+                        setTimerRunning(true);
+                        setShowTimer(false);
+                      }}
+                      className="rounded-lg border border-[#E2DFD7] py-1 font-mono-tech hover:bg-[#EFECE4]"
+                    >
+                      {sec / 60}m
+                    </button>
+                  ))}
+                </div>
+                {timerSeconds > 0 && (
+                  <button
+                    onClick={() => {
+                      setTimerRunning(false);
+                      setTimerSeconds(0);
+                      setShowTimer(false);
+                    }}
+                    className="mt-2 w-full rounded-lg bg-rose-50 py-1 text-rose-700 hover:bg-rose-100"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
           <button
             onClick={() => setShowHelp(true)}
             title="Guided Tour, FAQ & Shortcuts"
@@ -439,6 +504,24 @@ function BoardView({
                 style={{ backgroundColor: color }}
                 className="h-5 w-5 rounded-full border border-black/15 transition hover:scale-110"
               />
+            ))}
+            <span className="mx-1 h-4 w-px bg-[#E2DFD7]" />
+            {['👍', '🔥', '💡', '✅'].map((stamp) => (
+              <button
+                key={stamp}
+                title={`Vote ${stamp}`}
+                onClick={() => {
+                  const target = objects.find((o) => o.id === selectedIds[0]);
+                  if (!target) return;
+                  upsertObject({
+                    id: target.id,
+                    text: `${target.text ? `${target.text} ` : ''}${stamp}`,
+                  });
+                }}
+                className="rounded-full px-1 text-sm transition hover:scale-125"
+              >
+                {stamp}
+              </button>
             ))}
           </div>
         )}
@@ -833,100 +916,13 @@ export function App() {
 
   if (!user) {
     return (
-      <div className="grid min-h-screen grid-cols-1 bg-[#F6F4EF] lg:grid-cols-12">
-        <div className="hidden lg:flex lg:col-span-7 flex-col justify-between border-r border-[#E2DFD7] bg-[#EFECE4] p-12">
-          <div className="font-editorial text-3xl text-[#161618]">Mirro</div>
-          <div className="max-w-xl">
-            <h1 className="font-editorial text-5xl leading-[1.08] tracking-tight text-[#161618]">
-              Where distributed teams think on an infinite canvas.
-            </h1>
-            <p className="mt-5 text-base leading-relaxed text-[#65635D]">
-              Conflict-free CRDT synchronization, offline-first IndexedDB persistence, role-based
-              access control, and an AI facilitator built for real engineering sessions.
-            </p>
-          </div>
-          <div className="font-mono-tech flex items-center gap-6 text-xs text-[#65635D]">
-            <span>Yjs CRDT</span>
-            <span>·</span>
-            <span>2,000+ Objects @ 60fps</span>
-            <span>·</span>
-            <span>Server-Enforced RBAC</span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center p-6 lg:col-span-5">
-          <div className="w-full max-w-sm rounded-2xl border border-[#E2DFD7] bg-white p-8 shadow-sm">
-            <div className="font-editorial text-2xl text-[#D94E28] lg:hidden">Mirro</div>
-            <h2 className="mt-1 text-xl font-semibold text-[#161618]">
-              {authMode === 'login' ? 'Sign in to your studio' : 'Create your studio account'}
-            </h2>
-            <p className="mt-1 text-xs text-[#65635D]">
-              {authMode === 'login'
-                ? 'Welcome back. Enter your credentials below.'
-                : 'Use at least 8 characters for your password.'}
-            </p>
-
-            <form onSubmit={handleAuth} className="mt-6 space-y-4">
-              {authMode === 'register' && (
-                <div>
-                  <label className="block text-xs font-medium text-[#161618]">Full name</label>
-                  <input
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3.5 py-2.5 text-sm outline-none focus:border-[#D94E28] focus:bg-white"
-                    placeholder="Alex Rivera"
-                  />
-                </div>
-              )}
-              <div>
-                <label className="block text-xs font-medium text-[#161618]">Work email</label>
-                <input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3.5 py-2.5 text-sm outline-none focus:border-[#D94E28] focus:bg-white"
-                  placeholder="alex@company.com"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#161618]">Password</label>
-                <input
-                  required
-                  minLength={authMode === 'register' ? 8 : 1}
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3.5 py-2.5 text-sm outline-none focus:border-[#D94E28] focus:bg-white"
-                  placeholder="••••••••"
-                />
-              </div>
-              {error && (
-                <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>
-              )}
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-[#D94E28] py-2.5 text-sm font-semibold text-white transition hover:bg-[#BF411E]"
-              >
-                {authMode === 'login' ? 'Sign in' : 'Create account'}
-              </button>
-            </form>
-
-            <button
-              onClick={() => {
-                setError(null);
-                setAuthMode(authMode === 'login' ? 'register' : 'login');
-              }}
-              className="mt-5 w-full text-center text-xs font-medium text-[#65635D] hover:text-[#161618]"
-            >
-              {authMode === 'login'
-                ? 'New to Mirro? Create an account'
-                : 'Already have an account? Sign in'}
-            </button>
-          </div>
-        </div>
-      </div>
+      <LandingPage
+        apiFetch={apiFetch}
+        onAuthSuccess={(loggedInUser, token) => {
+          setToken(token);
+          setUser(loggedInUser);
+        }}
+      />
     );
   }
 
