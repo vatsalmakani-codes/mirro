@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowRight,
   ArrowUp,
   Bell,
+  CalendarCheck,
   Check,
   ChevronDown,
   Circle,
@@ -43,6 +45,7 @@ import { canAdmin, canEdit } from '@mirro/shared';
 import { apiFetch, getToken, setToken } from './api';
 import { WhiteboardCanvas, type ToolType } from './components/WhiteboardCanvas';
 import { Minimap } from './components/Minimap';
+import { TodoSchedulePanel } from './components/TodoSchedulePanel';
 import { CommentsPanel, type BoardComment } from './components/CommentsPanel';
 import { AiFacilitatorPanel } from './components/AiFacilitatorPanel';
 import { HelpTutorialModal } from './components/HelpTutorialModal';
@@ -941,9 +944,8 @@ export function App() {
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>('retro');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotifs, setShowNotifs] = useState(false);
-  const [welcomeBanner, setWelcomeBanner] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const [dashboardTab, setDashboardTab] = useState<'boards' | 'research'>('boards');
+  const [dashboardTab, setDashboardTab] = useState<'boards' | 'research' | 'tasks'>('boards');
   const [showProfile, setShowProfile] = useState(false);
   const [showWsMenu, setShowWsMenu] = useState(false);
   const [deleteBoardTarget, setDeleteBoardTarget] = useState<string | null>(null);
@@ -1096,7 +1098,6 @@ export function App() {
             mode === 'register'
               ? `Your account has been created successfully. Welcome to the Mindora family, ${loggedInUser.name}!`
               : `Welcome back! Great to see you again, ${loggedInUser.name}.`;
-          setWelcomeBanner(msg);
           setToast({
             id: String(Date.now()),
             kind: 'welcome',
@@ -1263,7 +1264,7 @@ export function App() {
               onClick={() => {
                 setToken(null);
                 setUser(null);
-                setWelcomeBanner(null);
+                setToast(null);
               }}
               className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#65635D] hover:bg-[#EFECE4] hover:text-[#161618]"
             >
@@ -1275,19 +1276,7 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-6xl p-6">
-        {welcomeBanner && (
-          <div className="mb-5 flex items-center justify-between rounded-2xl border border-[#1F6E58]/30 bg-[#1F6E58]/10 px-4 py-3 text-xs font-medium text-[#1F6E58] animate-fade-up">
-            <span>{welcomeBanner}</span>
-            <button
-              onClick={() => setWelcomeBanner(null)}
-              className="text-[11px] underline hover:opacity-80"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        <div className="mb-6 flex items-center gap-1.5 border-b border-[#E2DFD7] pb-3">
+        <div className="mb-6 flex flex-wrap items-center gap-1.5 border-b border-[#E2DFD7] pb-3">
           <button
             onClick={() => setDashboardTab('boards')}
             className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
@@ -1308,6 +1297,17 @@ export function App() {
           >
             UX Research Studio
           </button>
+          <button
+            onClick={() => setDashboardTab('tasks')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              dashboardTab === 'tasks'
+                ? 'bg-[#1F6E58] text-white'
+                : 'text-[#65635D] hover:bg-[#EFECE4]'
+            }`}
+          >
+            <CalendarCheck className="h-3.5 w-3.5" />
+            My Tasks &amp; Notes
+          </button>
         </div>
 
         {dashboardTab === 'research' ? (
@@ -1315,6 +1315,12 @@ export function App() {
             workspaceId={activeWorkspaceId}
             onNotify={(title, subtitle) =>
               setToast({ id: String(Date.now()), kind: 'success', title, subtitle })
+            }
+          />
+        ) : dashboardTab === 'tasks' ? (
+          <TodoSchedulePanel
+            onNotify={(title, subtitle, kind = 'success') =>
+              setToast({ id: String(Date.now()), kind, title, subtitle })
             }
           />
         ) : (
@@ -1518,6 +1524,7 @@ export function App() {
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
       <ProductGuide
         onOpenResearch={() => setDashboardTab('research')}
+        onOpenTasks={() => setDashboardTab('tasks')}
         onStartTemplate={(tpl, title) => {
           setNewBoardTitle(title);
           setSelectedTemplate(tpl);

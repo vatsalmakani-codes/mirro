@@ -146,3 +146,19 @@ CREATE TABLE IF NOT EXISTS research_responses (
 
 CREATE INDEX IF NOT EXISTS idx_research_responses_study
   ON research_responses (study_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_todos (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  due_at TIMESTAMPTZ,
+  priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high')),
+  completed BOOLEAN NOT NULL DEFAULT FALSE,
+  reminded BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_todos_user
+  ON user_todos (user_id, completed, due_at ASC NULLS LAST);

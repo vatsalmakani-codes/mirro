@@ -42,21 +42,26 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) =>
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 max-w-sm animate-fade-up"
+      className="fixed bottom-5 right-5 z-50 max-w-sm animate-pop-in"
     >
-      <div className={`studio-panel flex items-start gap-3 rounded-2xl p-4 shadow-xl ${styles[toast.kind]}`}>
-        <div className="mt-0.5 shrink-0">{icon}</div>
-        <div className="min-w-0 flex-1 text-xs">
-          <div className="font-semibold text-[#161618]">{toast.title}</div>
-          {toast.subtitle && <p className="mt-0.5 text-[#65635D]">{toast.subtitle}</p>}
+      <div className={`studio-panel relative overflow-hidden rounded-2xl p-4 shadow-xl ${styles[toast.kind]}`}>
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 shrink-0">{icon}</div>
+          <div className="min-w-0 flex-1 text-xs">
+            <div className="font-semibold text-[#161618]">{toast.title}</div>
+            {toast.subtitle && <p className="mt-0.5 text-[#65635D]">{toast.subtitle}</p>}
+          </div>
+          <button
+            onClick={onDismiss}
+            aria-label="Dismiss notification"
+            className="rounded-lg p-1 text-[#65635D] transition hover:bg-[#EFECE4]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
-        <button
-          onClick={onDismiss}
-          aria-label="Dismiss notification"
-          className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4]"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black/5">
+          <div key={toast.id} className="animate-toast-drain h-full bg-[#D94E28]/70" />
+        </div>
       </div>
     </div>
   );

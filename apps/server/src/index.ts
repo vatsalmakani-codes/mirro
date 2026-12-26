@@ -22,6 +22,7 @@ import { commentRoutes } from './routes/comments.js';
 import { aiRoutes } from './routes/ai.js';
 import { researchRoutes } from './routes/research.js';
 import { evalRoutes } from './routes/eval.js';
+import { todoRoutes } from './routes/todos.js';
 import { uuidSchema } from './validation/schemas.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
@@ -64,6 +65,7 @@ export async function buildApp() {
   await app.register(aiRoutes);
   await app.register(researchRoutes);
   await app.register(evalRoutes);
+  await app.register(todoRoutes);
 
   // Yjs WebSocket sync endpoint
   app.get<{

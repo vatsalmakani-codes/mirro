@@ -12,18 +12,21 @@ interface GuideMessage {
 
 interface ProductGuideProps {
   onOpenResearch: () => void;
+  onOpenTasks: () => void;
   onStartTemplate: (tpl: TemplateId, title: string) => void;
   onOpenProfile: () => void;
 }
 
 const SUGGESTIONS = [
+  'How do roles (Owner, Editor, Viewer) work?',
   'How should users organize my site navigation?',
-  'Can users find the pricing or receipts page?',
+  'How do I set a personal reminder or to-do?',
   'How do I organize messy sticky notes?',
 ];
 
 export const ProductGuide: React.FC<ProductGuideProps> = ({
   onOpenResearch,
+  onOpenTasks,
   onStartTemplate,
   onOpenProfile,
 }) => {
@@ -33,17 +36,36 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
     {
       id: 'welcome',
       sender: 'guide',
-      text: 'Hi! I am the Mindora Product Guide. Ask me how to run a workshop, organize sticky notes, or choose between Card Sorting and Tree Testing.',
+      text: 'Hi! I am the Mindora Assistant. Ask me about whiteboards, Card Sorting, Tree Testing, role permissions, or setting personal reminders.',
     },
   ]);
 
   const replyForIntent = (query: string): GuideMessage => {
     const q = query.toLowerCase();
+    if (q.includes('role') || q.includes('owner') || q.includes('editor') || q.includes('viewer') || q.includes('permission')) {
+      return {
+        id: String(Date.now() + 1),
+        sender: 'guide',
+        text: 'The creator of a workspace/board is the Owner. Inside any board, Owners use the Share dropdown to generate Editor (full edit), Commenter (comments only), or Viewer (read-only) links—enforced server-side.',
+      };
+    }
+    if (q.includes('todo') || q.includes('task') || q.includes('remind') || q.includes('schedule') || q.includes('note')) {
+      return {
+        id: String(Date.now() + 1),
+        sender: 'guide',
+        text: 'Open the "My Tasks & Notes" tab on your dashboard to create private to-dos, attach notes, and schedule automatic in-app reminders.',
+        actionLabel: 'Open My Tasks & Notes',
+        onAction: () => {
+          onOpenTasks();
+          setOpen(false);
+        },
+      };
+    }
     if (q.includes('organiz') && (q.includes('nav') || q.includes('menu') || q.includes('categor'))) {
       return {
         id: String(Date.now() + 1),
         sender: 'guide',
-        text: 'Card Sorting is ideal for discovering how users naturally group information. Use Open mode to let participants invent categories, Closed for fixed categories, or Hybrid for both.',
+        text: 'Card Sorting is ideal for discovering how users naturally group information. Use Open mode for user-created categories, Closed for fixed categories, or Hybrid for both.',
         actionLabel: 'Open UX Research Studio',
         onAction: () => {
           onOpenResearch();
@@ -63,7 +85,7 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
         },
       };
     }
-    if (q.includes('sticky') || q.includes('note') || q.includes('cluster') || q.includes('affinity')) {
+    if (q.includes('sticky') || q.includes('cluster') || q.includes('affinity')) {
       return {
         id: String(Date.now() + 1),
         sender: 'guide',
@@ -102,7 +124,7 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
     return {
       id: String(Date.now() + 1),
       sender: 'guide',
-      text: 'Mindora connects Collaborative Whiteboarding (Miro/FigJam style) with UX Research (Card Sorting & Tree Testing). Try asking about "navigation", "tree testing", "clustering notes", or "diagrams".',
+      text: 'Mindora connects Collaborative Whiteboarding, UX Research (Card Sorting & Tree Testing), and Personal Tasks. Try asking about "roles", "tasks", "navigation", or "diagrams".',
     };
   };
 
@@ -120,23 +142,32 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
       {!open ? (
         <button
           onClick={() => setOpen(true)}
-          aria-label="Open Mindora Product Guide"
-          className="studio-panel inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#161618] shadow-lg transition hover:border-[#D94E28]"
+          aria-label="Open Mindora Assistant"
+          className="studio-panel animate-bot-bob group inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-xs font-semibold text-[#161618] shadow-lg transition hover:border-[#D94E28] hover:shadow-xl"
         >
-          <Sparkles className="h-4 w-4 text-[#D94E28]" />
-          <span>Mindora Guide</span>
+          <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#E55B34] to-[#C8401B] text-white">
+            <Bot className="h-3.5 w-3.5" />
+            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#1F6E58] ring-2 ring-white" />
+          </span>
+          <span>Mindora Assistant</span>
+          <Sparkles className="h-3.5 w-3.5 text-[#D94E28] transition group-hover:rotate-12" />
         </button>
       ) : (
-        <div className="studio-panel flex w-84 flex-col rounded-2xl border border-[#E2DFD7] bg-white shadow-2xl animate-fade-up">
-          <div className="flex items-center justify-between border-b border-[#E2DFD7] px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Bot className="h-4 w-4 text-[#D94E28]" />
-              <span className="text-xs font-semibold text-[#161618]">Mindora Product Guide</span>
+        <div className="studio-panel flex w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-[#E2DFD7] bg-white shadow-2xl animate-pop-in">
+          <div className="flex items-center justify-between bg-gradient-to-r from-[#D94E28] to-[#BF411E] px-4 py-3 text-white">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-white/20 animate-bot-bob">
+                <Bot className="h-4 w-4 text-white" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold">Mindora Assistant</div>
+                <div className="text-[10px] text-white/80">Instant workflow &amp; research help</div>
+              </div>
             </div>
             <button
               onClick={() => setOpen(false)}
               aria-label="Close guide"
-              className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4]"
+              className="rounded-lg p-1 text-white/80 transition hover:bg-white/15 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -146,7 +177,7 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`rounded-xl p-2.5 leading-relaxed ${
+                className={`animate-fade-up rounded-xl p-2.5 leading-relaxed ${
                   m.sender === 'user'
                     ? 'ml-6 bg-[#D94E28] text-white'
                     : 'mr-4 border border-[#E2DFD7] bg-[#F6F4EF] text-[#161618]'
@@ -156,7 +187,7 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
                 {m.actionLabel && m.onAction && (
                   <button
                     onClick={m.onAction}
-                    className="mt-2 rounded-lg bg-[#161618] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                    className="mt-2 rounded-lg bg-[#161618] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:opacity-90"
                   >
                     {m.actionLabel} →
                   </button>
@@ -170,7 +201,7 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
               <button
                 key={s}
                 onClick={() => handleSend(s)}
-                className="rounded-full border border-[#E2DFD7] bg-[#F6F4EF] px-2.5 py-1 text-[10px] text-[#65635D] hover:border-[#D94E28] hover:text-[#161618]"
+                className="rounded-full border border-[#E2DFD7] bg-[#F6F4EF] px-2.5 py-1 text-[10px] text-[#65635D] transition hover:border-[#D94E28] hover:text-[#161618]"
               >
                 {s}
               </button>
@@ -188,12 +219,13 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
               autoFocus
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Mindora Guide..."
-              className="flex-1 rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 py-1.5 text-xs outline-none focus:border-[#D94E28]"
+              placeholder="Ask Mindora Assistant..."
+              className="h-8 flex-1 rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] px-3 text-xs outline-none transition focus:border-[#D94E28] focus:bg-white"
             />
             <button
               type="submit"
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#D94E28] text-white hover:bg-[#BF411E]"
+              aria-label="Send message"
+              className="mindora-btn-primary flex h-8 w-8 items-center justify-center rounded-xl"
             >
               <Send className="h-3.5 w-3.5" />
             </button>
