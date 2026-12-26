@@ -1,6 +1,6 @@
 import type { BoardObject } from '@mirro/shared';
 
-export type TemplateId = 'blank' | 'retro' | 'journey' | 'system-design';
+export type TemplateId = 'blank' | 'retro' | 'journey' | 'system-design' | 'card-sorting';
 
 export interface BoardTemplate {
   id: TemplateId;
@@ -76,6 +76,24 @@ export const BOARD_TEMPLATES: BoardTemplate[] = [
         { id: crypto.randomUUID(), type: 'connector', x: 0, y: 0, w: 0, h: 0, fromId: api, toId: pg, text: '' },
         { id: crypto.randomUUID(), type: 'connector', x: 0, y: 0, w: 0, h: 0, fromId: sync, toId: pg, text: '' },
         { id: crypto.randomUUID(), type: 'connector', x: 0, y: 0, w: 0, h: 0, fromId: sync, toId: redis, text: '' },
+      ];
+    },
+  },
+  {
+    id: 'card-sorting',
+    name: 'UX Card Sorting',
+    description: 'Open / Closed / Hybrid information architecture sorting.',
+    objects: () => {
+      const f1 = crypto.randomUUID();
+      const f2 = crypto.randomUUID();
+      const f3 = crypto.randomUUID();
+      return [
+        { id: f1, type: 'frame', x: 60, y: 80, w: 300, h: 420, text: 'Category 1: Account & Profile', color: 'rgba(219, 234, 254, 0.5)' },
+        { id: f2, type: 'frame', x: 390, y: 80, w: 300, h: 420, text: 'Category 2: Payments & Loans', color: 'rgba(220, 252, 231, 0.5)' },
+        { id: f3, type: 'frame', x: 720, y: 80, w: 300, h: 420, text: 'Unsorted Cards (Drag here)', color: 'rgba(254, 243, 199, 0.5)' },
+        { id: crypto.randomUUID(), type: 'sticky', x: 750, y: 140, w: 200, h: 100, text: 'My Loans', color: '#FEF08A' },
+        { id: crypto.randomUUID(), type: 'sticky', x: 750, y: 260, w: 200, h: 100, text: 'Documents & KYC', color: '#FED7AA' },
+        { id: crypto.randomUUID(), type: 'sticky', x: 750, y: 380, w: 200, h: 100, text: 'Payment History', color: '#BBF7D0' },
       ];
     },
   },

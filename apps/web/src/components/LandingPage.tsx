@@ -12,7 +12,11 @@ import {
 } from 'lucide-react';
 
 interface LandingPageProps {
-  onAuthSuccess: (user: { id: string; email: string; name: string }, token: string) => void;
+  onAuthSuccess: (
+    user: { id: string; email: string; name: string },
+    token: string,
+    mode: 'login' | 'register'
+  ) => void;
   apiFetch: <T>(path: string, options?: RequestInit) => Promise<T>;
 }
 
@@ -46,7 +50,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onAuthSuccess, apiFetc
         method: 'POST',
         body: JSON.stringify(body),
       });
-      onAuthSuccess(res.user, res.token);
+      onAuthSuccess(res.user, res.token, authMode);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -325,6 +329,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onAuthSuccess, apiFetc
                 <div>
                   <label className="block text-xs font-medium text-[#161618]">Full name</label>
                   <input
+                    autoFocus
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -336,6 +341,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onAuthSuccess, apiFetc
               <div>
                 <label className="block text-xs font-medium text-[#161618]">Work email</label>
                 <input
+                  autoFocus={authMode === 'login'}
                   required
                   type="email"
                   value={email}

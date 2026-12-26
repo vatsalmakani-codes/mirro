@@ -12,6 +12,15 @@
   --accent-forest: #1f6e58;
 }
 
+html.dark {
+  --bg-canvas: #141416;
+  --bg-surface: #1e1e22;
+  --bg-subtle: #27272c;
+  --ink-primary: #f4f4f5;
+  --ink-muted: #a1a1aa;
+  --border-stone: #2e2e36;
+}
+
 html,
 body,
 #root {
@@ -22,6 +31,7 @@ body,
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .font-editorial {

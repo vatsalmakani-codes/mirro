@@ -4,6 +4,7 @@ import {
   Bell,
   Circle,
   Download,
+  FolderTree,
   Frame,
   Hand,
   HelpCircle,
@@ -12,6 +13,7 @@ import {
   Maximize2,
   MessageSquare,
   Mic,
+  Moon,
   MousePointer2,
   Plus,
   Redo2,
@@ -20,9 +22,11 @@ import {
   Sparkles,
   Square,
   StickyNote,
+  Sun,
   Timer,
   Type,
   Undo2,
+  UserCheck,
   Wifi,
   WifiOff,
   ZoomIn,
@@ -37,6 +41,7 @@ import { CommentsPanel, type BoardComment } from './components/CommentsPanel';
 import { AiFacilitatorPanel } from './components/AiFacilitatorPanel';
 import { HelpTutorialModal } from './components/HelpTutorialModal';
 import { LandingPage } from './components/LandingPage';
+import { TreeTestingModal } from './components/TreeTestingModal';
 import { useBoardSync } from './yjs/useBoardSync';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
 import { downloadPng, downloadSvg, exportPdf } from './utils/exportBoard';
@@ -100,6 +105,7 @@ function BoardView({
   const [showComments, setShowComments] = useState(false);
   const [showAi, setShowAi] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showTreeTest, setShowTreeTest] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -439,6 +445,15 @@ function BoardView({
           </div>
 
           <button
+            onClick={() => setShowTreeTest(true)}
+            title="UX Tree Testing Studio"
+            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
+          >
+            <FolderTree className="h-3.5 w-3.5 text-[#1F6E58]" />
+            <span className="hidden sm:inline">Tree Test</span>
+          </button>
+
+          <button
             onClick={() => setShowHelp(true)}
             title="Guided Tour, FAQ & Shortcuts"
             className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#EFECE4]"
@@ -774,6 +789,12 @@ function BoardView({
       </div>
 
       {showHelp && <HelpTutorialModal onClose={() => setShowHelp(false)} />}
+      {showTreeTest && (
+        <TreeTestingModal
+          onInsertResult={(obj) => upsertObject(obj)}
+          onClose={() => setShowTreeTest(false)}
+        />
+      )}
 
       <WhiteboardCanvas
         objects={objects}
@@ -816,6 +837,14 @@ export function App() {
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>('retro');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotifs, setShowNotifs] = useState(false);
+  const [welcomeBanner, setWelcomeBanner] = useState<string | null>(null);
+  const [showProfile, setShowProfile] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('mirro_theme') === 'dark');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem('mirro_theme', darkMode ? 'dark' : 'light');
+  }, [darkMode]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -918,9 +947,14 @@ export function App() {
     return (
       <LandingPage
         apiFetch={apiFetch}
-        onAuthSuccess={(loggedInUser, token) => {
+        onAuthSuccess={(loggedInUser, token, mode) => {
           setToken(token);
           setUser(loggedInUser);
+          setWelcomeBanner(
+            mode === 'register'
+              ? `Your account was created successfully. Welcome to the Mirro family, ${loggedInUser.name}!`
+              : `Welcome back, ${loggedInUser.name}!`
+          );
         }}
       />
     );
@@ -1009,11 +1043,27 @@ export function App() {
               )}
             </div>
 
-            <span className="hidden sm:inline text-xs font-medium text-[#65635D]">{user.name}</span>
+            <button
+              onClick={() => setDarkMode((d) => !d)}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle theme"
+              className="rounded-xl border border-[#E2DFD7] p-2 text-[#161618] hover:bg-[#F6F4EF]"
+            >
+              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <button
+              onClick={() => setShowProfile(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2DFD7] px-2.5 py-1.5 text-xs font-medium text-[#161618] hover:bg-[#F6F4EF]"
+            >
+              <UserCheck className="h-3.5 w-3.5 text-[#1F6E58]" />
+              <span className="hidden sm:inline">{user.name}</span>
+            </button>
             <button
               onClick={() => {
                 setToken(null);
                 setUser(null);
+                setWelcomeBanner(null);
               }}
               className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#65635D] hover:bg-[#EFECE4] hover:text-[#161618]"
             >
@@ -1025,11 +1075,23 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-6xl p-6">
+        {welcomeBanner && (
+          <div className="mb-5 flex items-center justify-between rounded-2xl border border-[#1F6E58]/30 bg-[#1F6E58]/10 px-4 py-3 text-xs font-medium text-[#1F6E58] animate-fade-up">
+            <span>{welcomeBanner}</span>
+            <button
+              onClick={() => setWelcomeBanner(null)}
+              className="text-[11px] underline hover:opacity-80"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-editorial text-3xl text-[#161618]">Studio Boards</h1>
             <p className="text-xs text-[#65635D]">
-              Create a blank canvas or launch from an engineering template.
+              Create a blank canvas or launch from an engineering & UX research template.
             </p>
           </div>
 
@@ -1053,27 +1115,55 @@ export function App() {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredBoards.map((b) => (
-            <button
-              key={b.id}
-              onClick={() => setActiveBoardId(b.id)}
-              className="group rounded-2xl border border-[#E2DFD7] bg-white p-5 text-left transition hover:border-[#D94E28]/60 hover:shadow-md"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#161618] group-hover:text-[#D94E28]">
-                  {b.title}
-                </span>
-                <span className="font-mono-tech rounded-md bg-[#EFECE4] px-2 py-0.5 text-[10px] uppercase text-[#65635D]">
-                  {b.role}
-                </span>
-              </div>
-              <p className="mt-3 text-xs text-[#65635D]">
-                Updated {new Date(b.updated_at).toLocaleDateString()}
-              </p>
-            </button>
-          ))}
-        </div>
+        {boards.length === 0 ? (
+          <div className="mt-8 rounded-2xl border border-[#E2DFD7] bg-white p-8 text-center animate-fade-up">
+            <h2 className="font-editorial text-2xl text-[#161618]">
+              Welcome to your workspace, {user.name}
+            </h2>
+            <p className="mx-auto mt-1 max-w-md text-xs text-[#65635D]">
+              Pick a template below to launch your first collaborative board—or start with a blank
+              infinite canvas.
+            </p>
+            <div className="mt-6 grid grid-cols-1 gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
+              {BOARD_TEMPLATES.filter((t) => t.id !== 'blank').map((tpl) => (
+                <button
+                  key={tpl.id}
+                  onClick={() => {
+                    setNewBoardTitle(tpl.name);
+                    setSelectedTemplate(tpl.id);
+                    setShowTemplateModal(true);
+                  }}
+                  className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF]/60 p-4 transition hover:border-[#D94E28] hover:bg-white hover:shadow-xs"
+                >
+                  <div className="text-xs font-semibold text-[#161618]">{tpl.name}</div>
+                  <div className="mt-1 text-[11px] text-[#65635D]">{tpl.description}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredBoards.map((b) => (
+              <button
+                key={b.id}
+                onClick={() => setActiveBoardId(b.id)}
+                className="group rounded-2xl border border-[#E2DFD7] bg-white p-5 text-left transition hover:border-[#D94E28]/60 hover:shadow-md"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[#161618] group-hover:text-[#D94E28]">
+                    {b.title}
+                  </span>
+                  <span className="font-mono-tech rounded-md bg-[#EFECE4] px-2 py-0.5 text-[10px] uppercase text-[#65635D]">
+                    {b.role}
+                  </span>
+                </div>
+                <p className="mt-3 text-xs text-[#65635D]">
+                  Updated {new Date(b.updated_at).toLocaleDateString()}
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
       </main>
 
       {showTemplateModal && (
@@ -1086,6 +1176,7 @@ export function App() {
             <div className="mt-4">
               <label className="block text-xs font-medium text-[#161618]">Board title</label>
               <input
+                autoFocus
                 required
                 value={newBoardTitle}
                 onChange={(e) => setNewBoardTitle(e.target.value)}
@@ -1130,6 +1221,35 @@ export function App() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {showProfile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl border border-[#E2DFD7] bg-white p-6 shadow-xl animate-fade-up">
+            <h2 className="font-editorial text-2xl text-[#161618]">Your Profile</h2>
+            <div className="mt-4 space-y-2.5 text-xs">
+              <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
+                <div className="text-[#65635D]">Name</div>
+                <div className="mt-0.5 font-semibold text-[#161618]">{user.name}</div>
+              </div>
+              <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
+                <div className="text-[#65635D]">Email</div>
+                <div className="mt-0.5 font-semibold text-[#161618]">{user.email}</div>
+              </div>
+              <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
+                <div className="text-[#65635D]">Workspaces & Boards</div>
+                <div className="mt-0.5 font-mono-tech font-semibold text-[#161618]">
+                  {workspaces.length} workspace(s) · {boards.length} board(s)
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowProfile(false)}
+              className="mt-5 w-full rounded-xl bg-[#161618] py-2 text-xs font-semibold text-white hover:opacity-90"
+            >
+              Close
+            </button>
+          </div>
         </div>
       )}
     </div>
