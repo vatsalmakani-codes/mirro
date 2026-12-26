@@ -48,6 +48,9 @@ import { AiFacilitatorPanel } from './components/AiFacilitatorPanel';
 import { HelpTutorialModal } from './components/HelpTutorialModal';
 import { LandingPage } from './components/LandingPage';
 import { TreeTestingModal } from './components/TreeTestingModal';
+import { ResearchStudio } from './components/ResearchStudio';
+import { ParticipantRunner } from './components/ParticipantRunner';
+import { ToastBanner, type ToastMessage } from './components/ToastBanner';
 import { useBoardSync } from './yjs/useBoardSync';
 import { useDismissible } from './hooks/useDismissible';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
@@ -914,6 +917,8 @@ export function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotifs, setShowNotifs] = useState(false);
   const [welcomeBanner, setWelcomeBanner] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [dashboardTab, setDashboardTab] = useState<'boards' | 'research'>('boards');
   const [showProfile, setShowProfile] = useState(false);
   const [showWsMenu, setShowWsMenu] = useState(false);
   const [sortBy, setSortBy] = useState<'recent' | 'name'>('recent');
@@ -921,6 +926,8 @@ export function App() {
   const notifsMenuRef = useRef<HTMLDivElement | null>(null);
   useDismissible(wsMenuRef, showWsMenu, () => setShowWsMenu(false));
   useDismissible(notifsMenuRef, showNotifs, () => setShowNotifs(false));
+
+  const studyShareToken = new URLSearchParams(window.location.search).get('study');
 
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('mirro_theme') === 'dark');
 
@@ -1042,6 +1049,10 @@ export function App() {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
+  if (studyShareToken) {
+    return <ParticipantRunner shareToken={studyShareToken} />;
+  }
+
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#F6F4EF] text-sm text-[#65635D]">
@@ -1059,11 +1070,17 @@ export function App() {
         onAuthSuccess={(loggedInUser, token, mode) => {
           setToken(token);
           setUser(loggedInUser);
-          setWelcomeBanner(
+          const msg =
             mode === 'register'
-              ? `Your account was created successfully. Welcome to the Mirro family, ${loggedInUser.name}!`
-              : `Welcome back, ${loggedInUser.name}!`
-          );
+              ? `Your account has been created successfully. Welcome to the Mirro family, ${loggedInUser.name}!`
+              : `Welcome back! Great to see you again, ${loggedInUser.name}.`;
+          setWelcomeBanner(msg);
+          setToast({
+            id: String(Date.now()),
+            kind: 'welcome',
+            title: mode === 'register' ? 'Welcome to Mirro!' : 'Welcome back!',
+            subtitle: msg,
+          });
         }}
       />
     );
@@ -1237,7 +1254,39 @@ export function App() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="mb-6 flex items-center gap-1.5 border-b border-[#E2DFD7] pb-3">
+          <button
+            onClick={() => setDashboardTab('boards')}
+            className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              dashboardTab === 'boards'
+                ? 'bg-[#161618] text-white'
+                : 'text-[#65635D] hover:bg-[#EFECE4]'
+            }`}
+          >
+            Collaborative Boards
+          </button>
+          <button
+            onClick={() => setDashboardTab('research')}
+            className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              dashboardTab === 'research'
+                ? 'bg-[#D94E28] text-white'
+                : 'text-[#65635D] hover:bg-[#EFECE4]'
+            }`}
+          >
+            UX Research Studio
+          </button>
+        </div>
+
+        {dashboardTab === 'research' ? (
+          <ResearchStudio
+            workspaceId={activeWorkspaceId}
+            onNotify={(title, subtitle) =>
+              setToast({ id: String(Date.now()), kind: 'success', title, subtitle })
+            }
+          />
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-editorial text-3xl text-[#161618]">
               {timeGreeting}, {user.name.split(' ')[0]}
@@ -1350,7 +1399,11 @@ export function App() {
             ))}
           </div>
         )}
+          </>
+        )}
       </main>
+
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
 
       {showTemplateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">

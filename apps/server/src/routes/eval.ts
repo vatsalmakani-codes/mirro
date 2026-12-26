@@ -36,6 +36,11 @@ export async function evalRoutes(app: FastifyInstance): Promise<void> {
       );
       const workspaceId = wsRes.rows[0].id;
 
+      await client.query(
+        `INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'owner')`,
+        [workspaceId, users.owner.id]
+      );
+
       const boardRes = await client.query<{ id: string }>(
         `INSERT INTO boards (workspace_id, title, created_by)
          VALUES ($1, $2, $3)

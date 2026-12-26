@@ -19,5 +19,12 @@ export async function runMigrations(): Promise<void> {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const schemaPath = path.join(__dirname, 'schema.sql');
   const sql = fs.readFileSync(schemaPath, 'utf-8');
-  await pool.query(sql);
+  const client = await pool.connect();
+  try {
+    await client.query('SELECT pg_advisory_lock(884210)');
+    await client.query(sql);
+  } finally {
+    await client.query('SELECT pg_advisory_unlock(884210)').catch(() => {});
+    client.release();
+  }
 }

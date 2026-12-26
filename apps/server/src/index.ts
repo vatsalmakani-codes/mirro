@@ -20,6 +20,7 @@ import { workspaceRoutes } from './routes/workspaces.js';
 import { boardRoutes } from './routes/boards.js';
 import { commentRoutes } from './routes/comments.js';
 import { aiRoutes } from './routes/ai.js';
+import { researchRoutes } from './routes/research.js';
 import { evalRoutes } from './routes/eval.js';
 import { uuidSchema } from './validation/schemas.js';
 
@@ -61,6 +62,7 @@ export async function buildApp() {
   await app.register(boardRoutes);
   await app.register(commentRoutes);
   await app.register(aiRoutes);
+  await app.register(researchRoutes);
   await app.register(evalRoutes);
 
   // Yjs WebSocket sync endpoint

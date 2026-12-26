@@ -114,3 +114,31 @@ CREATE TABLE IF NOT EXISTS ai_jobs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS research_studies (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  board_id UUID REFERENCES boards(id) ON DELETE SET NULL,
+  created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('card_sorting', 'tree_testing')),
+  mode TEXT NOT NULL DEFAULT 'open' CHECK (mode IN ('open', 'closed', 'hybrid', 'tree')),
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  instructions TEXT NOT NULL DEFAULT '',
+  config JSONB NOT NULL DEFAULT '{}'::jsonb,
+  share_token TEXT UNIQUE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('draft', 'active', 'closed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS research_responses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  study_id UUID NOT NULL REFERENCES research_studies(id) ON DELETE CASCADE,
+  participant_name TEXT NOT NULL DEFAULT 'Anonymous',
+  answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_research_responses_study
+  ON research_responses (study_id, created_at DESC);
