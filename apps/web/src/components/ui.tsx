@@ -5,16 +5,16 @@ import { MindoraLogo } from './MindoraLogo';
 export const SplashScreen: React.FC<{ message?: string }> = ({
   message = 'Preparing your Mindora studio...',
 }) => (
-  <div className="flex h-screen w-screen flex-col items-center justify-center gap-5 bg-[#F6F4EF] p-6">
+  <div className="flex h-screen w-screen flex-col items-center justify-center gap-5 bg-[#F8FAFC] p-6">
     <div className="animate-pop-in flex flex-col items-center gap-4">
       <div className="relative flex items-center justify-center">
-        <span className="absolute h-16 w-16 rounded-2xl bg-[#D94E28]/15 animate-ping" />
+        <span className="absolute h-16 w-16 rounded-2xl bg-indigo-500/20 animate-ping" />
         <MindoraLogo size="lg" animated />
       </div>
-      <div className="h-1.5 w-48 overflow-hidden rounded-full bg-[#E2DFD7]">
-        <div className="animate-splash-sweep h-full w-1/2 rounded-full bg-gradient-to-r from-[#D94E28] via-[#E55B34] to-[#1F6E58]" />
+      <div className="h-1.5 w-52 overflow-hidden rounded-full bg-slate-200">
+        <div className="animate-splash-sweep h-full w-1/2 rounded-full bg-gradient-to-r from-indigo-600 via-violet-500 to-teal-500" />
       </div>
-      <p className="font-mono-tech text-[11px] font-medium tracking-wide text-[#65635D]">{message}</p>
+      <p className="font-mono-tech text-[11px] font-medium tracking-wide text-slate-500">{message}</p>
     </div>
   </div>
 );
@@ -35,21 +35,21 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   className = '',
 }) => (
   <div className={`relative flex items-center ${className}`}>
-    <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#65635D]" />
+    <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
     <input
       type="search"
       aria-label={ariaLabel}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-9 w-full rounded-xl border border-[#E2DFD7] bg-white pl-8 pr-8 text-xs text-[#161618] outline-none transition focus:border-[#D94E28] focus:ring-2 focus:ring-[#D94E28]/15"
+      className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-8 text-xs text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"
     />
     {value && (
       <button
         type="button"
         onClick={() => onChange('')}
         aria-label="Clear search"
-        className="absolute right-2 rounded-md p-0.5 text-[#65635D] transition hover:bg-[#EFECE4] hover:text-[#161618]"
+        className="absolute right-2 rounded-md p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
       >
         <X className="h-3.5 w-3.5" />
       </button>

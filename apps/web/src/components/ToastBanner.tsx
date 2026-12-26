@@ -26,16 +26,16 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) =>
     error: 'border-rose-300 bg-rose-50/95 text-rose-900',
     warning: 'border-amber-300 bg-amber-50/95 text-amber-900',
     info: 'border-sky-300 bg-sky-50/95 text-sky-900',
-    welcome: 'border-[#1F6E58]/40 bg-white',
-    success: 'border-[#E2DFD7] bg-white',
+    welcome: 'border-[#0D9488]/40 bg-white',
+    success: 'border-[#E2E8F0] bg-white',
   };
 
   const icon = {
     error: <AlertCircle className="h-5 w-5 text-rose-600" />,
     warning: <AlertTriangle className="h-5 w-5 text-amber-600" />,
     info: <Info className="h-5 w-5 text-sky-600" />,
-    welcome: <Sparkles className="h-5 w-5 text-[#D94E28]" />,
-    success: <CheckCircle2 className="h-5 w-5 text-[#1F6E58]" />,
+    welcome: <Sparkles className="h-5 w-5 text-[#4F46E5]" />,
+    success: <CheckCircle2 className="h-5 w-5 text-[#0D9488]" />,
   }[toast.kind];
 
   return (
@@ -48,19 +48,19 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) =>
         <div className="flex items-start gap-3">
           <div className="mt-0.5 shrink-0">{icon}</div>
           <div className="min-w-0 flex-1 text-xs">
-            <div className="font-semibold text-[#161618]">{toast.title}</div>
-            {toast.subtitle && <p className="mt-0.5 text-[#65635D]">{toast.subtitle}</p>}
+            <div className="font-semibold text-[#0F172A]">{toast.title}</div>
+            {toast.subtitle && <p className="mt-0.5 text-[#475569]">{toast.subtitle}</p>}
           </div>
           <button
             onClick={onDismiss}
             aria-label="Dismiss notification"
-            className="rounded-lg p-1 text-[#65635D] transition hover:bg-[#EFECE4]"
+            className="rounded-lg p-1 text-[#475569] transition hover:bg-[#F1F5F9]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
         <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black/5">
-          <div key={toast.id} className="animate-toast-drain h-full bg-[#D94E28]/70" />
+          <div key={toast.id} className="animate-toast-drain h-full bg-[#4F46E5]/70" />
         </div>
       </div>
     </div>
