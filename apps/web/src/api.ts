@@ -34,7 +34,7 @@ export async function apiFetch<T>(
     });
   } catch {
     throw new Error(
-      `Cannot connect to Mirro server (${API_URL}). Make sure the backend server is running.`
+      'Unable to reach Mirro right now. Please check your connection and try again.'
     );
   }
 
