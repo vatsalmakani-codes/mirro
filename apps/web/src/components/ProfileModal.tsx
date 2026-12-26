@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { apiFetch } from '../api';
 
@@ -80,8 +81,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="w-full max-w-md rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-xl animate-fade-up max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
           <h2 className="font-editorial text-2xl text-[#17182D]">Profile &amp; Settings</h2>
@@ -179,6 +185,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </button>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

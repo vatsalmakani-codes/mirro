@@ -23,6 +23,8 @@ interface WhiteboardCanvasProps {
   canvasElementRef?: React.MutableRefObject<HTMLCanvasElement | null>;
   darkMode?: boolean;
   canvasBg?: 'light' | 'grey' | 'dark';
+  snapToGrid?: boolean;
+  showGrid?: boolean;
 }
 
 const DEFAULT_COLORS: Record<ObjectType, string> = {
@@ -62,6 +64,26 @@ function wrapText(
   }
 }
 
+function drawDotGrid(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  pan: { x: number; y: number },
+  zoom: number,
+  dotHex: string
+) {
+  const gridSize = 24 * zoom;
+  if (gridSize < 8) return;
+  ctx.fillStyle = dotHex;
+  const offsetX = ((pan.x % gridSize) + gridSize) % gridSize;
+  const offsetY = ((pan.y % gridSize) + gridSize) % gridSize;
+  for (let gx = offsetX; gx < width; gx += gridSize) {
+    for (let gy = offsetY; gy < height; gy += gridSize) {
+      ctx.fillRect(gx - 0.75, gy - 0.75, 1.5, 1.5);
+    }
+  }
+}
+
 export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   objects,
   cursors,
@@ -80,7 +102,10 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   canvasElementRef,
   darkMode,
   canvasBg = 'light',
+  snapToGrid = false,
+  showGrid = true,
 }) => {
+  const snap = (v: number) => (snapToGrid ? Math.round(v / 24) * 24 : v);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -185,24 +210,22 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
 
     ctx.save();
     ctx.scale(dpr, dpr);
-    const isDark = canvasBg === 'dark';
-    const bgHex = isDark ? '#141526' : canvasBg === 'grey' ? '#ECEEF5' : '#F8F9FD';
-    const dotHex = isDark ? '#2e2e48' : canvasBg === 'grey' ? '#cbd5e1' : '#E5E7F2';
+    const isDark = Boolean(darkMode) || canvasBg === 'dark';
+    const bgHex = isDark ? '#09090B' : canvasBg === 'grey' ? '#ECEEF5' : '#F8FAFC';
+    const dotHex = isDark
+      ? 'rgba(255, 255, 255, 0.14)'
+      : canvasBg === 'grey'
+        ? '#cbd5e1'
+        : 'rgba(15, 23, 42, 0.14)';
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, width, height);
 
     // Subtle dot grid
-    const gridSize = 24 * zoom;
-    if (gridSize >= 8) {
-      ctx.fillStyle = dotHex;
-      const offsetX = ((pan.x % gridSize) + gridSize) % gridSize;
-      const offsetY = ((pan.y % gridSize) + gridSize) % gridSize;
-      for (let gx = offsetX; gx < width; gx += gridSize) {
-        for (let gy = offsetY; gy < height; gy += gridSize) {
-          ctx.fillRect(gx - 0.75, gy - 0.75, 1.5, 1.5);
-        }
-      }
+    if (showGrid) {
+      drawDotGrid(ctx, width, height, pan, zoom, dotHex);
     }
+
+    const disableShadows = dragRef.current.mode === 'pan' || objects.length > 400;
 
     ctx.translate(pan.x, pan.y);
     ctx.scale(zoom, zoom);
@@ -284,9 +307,11 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         ctx.closePath();
         ctx.fill();
       } else if (o.type === 'sticky') {
-        ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 4;
+        if (!disableShadows) {
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 4;
+        }
         ctx.fillStyle = o.color || DEFAULT_COLORS.sticky;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 6);
@@ -350,8 +375,8 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
 
       // 4-corner resize handles for single selected non-connector object
       if (selectedSet.has(o.id) && selectedSet.size === 1 && o.type !== 'connector' && editable) {
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#5146C8';
+        ctx.fillStyle = isDark ? '#18181B' : '#ffffff';
+        ctx.strokeStyle = isDark ? '#818CF8' : '#5146C8';
         ctx.lineWidth = 2;
         const corners = [
           [o.x, o.y],
@@ -405,7 +430,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     }
 
     ctx.restore();
-  }, [objects, cursors, pan, zoom, selectedIds, editingId, editable, darkMode, canvasBg]);
+  }, [objects, cursors, pan, zoom, selectedIds, editingId, editable, darkMode, canvasBg, showGrid]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -448,8 +473,8 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       onUpsertObject({
         id,
         type: activeTool,
-        x: world.x - w / 2,
-        y: world.y - h / 2,
+        x: snap(world.x - w / 2),
+        y: snap(world.y - h / 2),
         w,
         h,
         text: activeTool === 'sticky' ? 'New note' : activeTool === 'frame' ? 'Frame' : '',
@@ -553,7 +578,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       const dx = world.x - d.startWorldX;
       const dy = world.y - d.startWorldY;
       d.initialPositions.forEach((init, id) => {
-        onUpsertObject({ id, x: init.x + dx, y: init.y + dy });
+        onUpsertObject({ id, x: snap(init.x + dx), y: snap(init.y + dy) });
       });
     } else if (d.mode === 'resize' && d.targetId && d.initialPositions && editable) {
       const init = d.initialPositions.get(d.targetId);

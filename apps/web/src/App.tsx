@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowDown,
   ArrowLeft,
@@ -9,19 +10,24 @@ import {
   Check,
   ChevronDown,
   Circle,
+  Compass,
   Copy,
   Download,
   FolderTree,
   Frame,
+  Grid3x3,
   Hand,
   HelpCircle,
   History,
+  LayoutDashboard,
   LogOut,
   Maximize2,
   MessageSquare,
   Mic,
   Moon,
   MousePointer2,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Redo2,
   Search,
@@ -58,7 +64,7 @@ import { MindoraLogo } from './components/MindoraLogo';
 import { ProductGuide } from './components/ProductGuide';
 import { ProfileModal, type ProfileUser } from './components/ProfileModal';
 import { ConfirmDialog, PromptDialog } from './components/MindoraDialog';
-import { CardSkeletonGrid, MindoraSelect, SearchInput, SplashScreen } from './components/ui';
+import { CardSkeletonGrid, MindoraSelect, SearchInput, SplashScreen, Tooltip } from './components/ui';
 import { useBoardSync } from './yjs/useBoardSync';
 import { useDismissible } from './hooks/useDismissible';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
@@ -130,6 +136,10 @@ function BoardView({
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [listening, setListening] = useState(false);
+  const [snapToGrid, setSnapToGrid] = useState(false);
+  const [showGrid, setShowGrid] = useState(() => localStorage.getItem('mindora_show_grid') !== 'false');
+  const [showMinimap, setShowMinimap] = useState(true);
+  const [confirmDeleteSelected, setConfirmDeleteSelected] = useState(false);
   const [canvasBg, setCanvasBg] = useState<'light' | 'grey' | 'dark'>(
     () => (localStorage.getItem('mindora_canvas_bg') as 'light' | 'grey' | 'dark') || 'light'
   );
@@ -165,6 +175,7 @@ function BoardView({
     objects,
     cursors,
     status,
+    wakingServer,
     canUndo,
     canRedo,
     upsertObject,
@@ -340,7 +351,7 @@ function BoardView({
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#F4F5FF]">
       {/* Top Studio Header */}
-      <header className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+      <header className="pointer-events-none absolute top-3 left-3 right-3 z-40 flex flex-wrap items-center justify-between gap-2">
         <div className="studio-panel pointer-events-auto flex items-center gap-3 rounded-2xl px-3.5 py-2">
           <button
             onClick={onBack}
@@ -355,7 +366,7 @@ function BoardView({
             {role}
           </span>
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
               status === 'connected'
                 ? 'bg-[#249B70]/10 text-[#249B70]'
                 : status === 'connecting'
@@ -364,7 +375,13 @@ function BoardView({
             }`}
           >
             {status === 'connected' ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-            {status}
+            {status === 'connected'
+              ? 'Synced'
+              : status === 'connecting'
+                ? wakingServer
+                  ? 'Waking server…'
+                  : 'Syncing…'
+                : 'Offline · Saved locally'}
           </span>
         </div>
 
@@ -426,7 +443,7 @@ function BoardView({
               <span className="hidden sm:inline">Export</span>
             </button>
             {showExport && (
-              <div className="studio-panel absolute right-0 top-10 z-40 w-40 rounded-xl p-1.5 animate-fade-up">
+              <div className="studio-panel absolute right-0 top-10 z-[80] w-40 rounded-xl p-1.5 animate-fade-up">
                 <button
                   onClick={() => {
                     downloadPng(canvasElRef.current, boardTitle);
@@ -476,7 +493,7 @@ function BoardView({
               )}
             </button>
             {showTimer && (
-              <div className="studio-panel absolute right-0 top-10 z-40 w-48 rounded-xl p-2.5 text-xs">
+              <div className="studio-panel absolute right-0 top-10 z-[80] w-48 rounded-xl p-2.5 text-xs">
                 <div className="font-semibold text-[#17182D]">Workshop Timer</div>
                 <div className="mt-2 grid grid-cols-2 gap-1.5">
                   {[60, 180, 300, 600].map((sec) => (
@@ -519,7 +536,11 @@ function BoardView({
           </button>
 
           <button
-            onClick={onToggleDarkMode}
+            onClick={() => {
+              const nextDark = !darkMode;
+              updateCanvasBg(nextDark ? 'dark' : 'light');
+              onToggleDarkMode();
+            }}
             title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             aria-label="Toggle theme"
             className="rounded-xl p-1.5 text-[#17182D] hover:bg-[#E8E9FF]"
@@ -540,6 +561,7 @@ function BoardView({
             <div className="flex items-center gap-1.5 pl-1.5 border-l border-[#E5E7F2]">
               <MindoraSelect
                 size="sm"
+                align="right"
                 ariaLabel="Share link role"
                 value={shareRole}
                 onChange={(v) => setShareRole(v as 'editor' | 'commenter' | 'viewer')}
@@ -616,26 +638,60 @@ function BoardView({
               </button>
             ))}
             <span className="mx-1 h-4 w-px bg-[#E5E7F2]" />
-            <button
-              title="Bring to Front (])"
-              onClick={() => {
-                const maxZ = Math.max(0, ...objects.map((o) => o.zIndex ?? 0));
-                selectedIds.forEach((id, idx) => upsertObject({ id, zIndex: maxZ + idx + 1 }));
-              }}
-              className="rounded-lg p-1 text-[#17182D] hover:bg-[#E8E9FF]"
-            >
-              <ArrowUp className="h-3.5 w-3.5" />
-            </button>
-            <button
-              title="Send to Back ([)"
-              onClick={() => {
-                const minZ = Math.min(0, ...objects.map((o) => o.zIndex ?? 0));
-                selectedIds.forEach((id) => upsertObject({ id, zIndex: minZ - 1 }));
-              }}
-              className="rounded-lg p-1 text-[#17182D] hover:bg-[#E8E9FF]"
-            >
-              <ArrowDown className="h-3.5 w-3.5" />
-            </button>
+            <Tooltip label="Duplicate" shortcut="Ctrl+D">
+              <button
+                type="button"
+                aria-label="Duplicate selected"
+                onClick={() => {
+                  const newIds: string[] = [];
+                  for (const id of selectedIds) {
+                    const orig = objects.find((o) => o.id === id);
+                    if (!orig || orig.type === 'connector') continue;
+                    const dupId = crypto.randomUUID();
+                    upsertObject({ ...orig, id: dupId, x: orig.x + 28, y: orig.y + 28 });
+                    newIds.push(dupId);
+                  }
+                  if (newIds.length > 0) setSelectedIds(newIds);
+                }}
+                className="rounded-lg p-1 text-[#17182D] hover:bg-[#E8E9FF]"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
+            <Tooltip label="Bring to Front" shortcut="]">
+              <button
+                type="button"
+                onClick={() => {
+                  const maxZ = Math.max(0, ...objects.map((o) => o.zIndex ?? 0));
+                  selectedIds.forEach((id, idx) => upsertObject({ id, zIndex: maxZ + idx + 1 }));
+                }}
+                className="rounded-lg p-1 text-[#17182D] hover:bg-[#E8E9FF]"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
+            <Tooltip label="Send to Back" shortcut="[">
+              <button
+                type="button"
+                onClick={() => {
+                  const minZ = Math.min(0, ...objects.map((o) => o.zIndex ?? 0));
+                  selectedIds.forEach((id) => upsertObject({ id, zIndex: minZ - 1 }));
+                }}
+                className="rounded-lg p-1 text-[#17182D] hover:bg-[#E8E9FF]"
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
+            <Tooltip label="Delete Selected" shortcut="Del">
+              <button
+                type="button"
+                aria-label="Delete selected"
+                onClick={() => setConfirmDeleteSelected(true)}
+                className="rounded-lg p-1 text-rose-600 hover:bg-rose-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
           </div>
         )}
 
@@ -737,6 +793,8 @@ function BoardView({
           boardId={boardId}
           role={role}
           selectedIds={selectedIds}
+          objects={objects}
+          onUpsertObject={upsertObject}
           onCritiqueComplete={() => {
             apiFetch<{ comments: BoardComment[] }>(`/api/boards/${boardId}/comments`)
               .then((res) => {
@@ -805,25 +863,67 @@ function BoardView({
       )}
 
       {/* Bottom-Left Minimap */}
-      <div className="absolute bottom-4 left-3 z-20">
-        <Minimap
-          objects={objects}
-          pan={pan}
-          zoom={zoom}
-          onPanTo={(wx, wy) =>
-            setPan({
-              x: window.innerWidth / 2 - wx * zoom,
-              y: window.innerHeight / 2 - wy * zoom,
-            })
-          }
-        />
-      </div>
+      {showMinimap && (
+        <div className="absolute bottom-4 left-3 z-20">
+          <Minimap
+            objects={objects}
+            pan={pan}
+            zoom={zoom}
+            onPanTo={(wx, wy) =>
+              setPan({
+                x: window.innerWidth / 2 - wx * zoom,
+                y: window.innerHeight / 2 - wy * zoom,
+              })
+            }
+          />
+        </div>
+      )}
 
-      {/* Bottom-Right Zoom & Fit Controls */}
+      {/* Bottom-Right Zoom, Grid & Minimap Controls */}
       <div className="studio-panel absolute bottom-4 right-3 z-20 flex items-center gap-1 rounded-xl p-1">
-        <button
-          title="Fit all objects to screen"
-          onClick={() => {
+        <Tooltip content={showGrid ? 'Grid: ON' : 'Grid: OFF'}>
+          <button
+            type="button"
+            onClick={() =>
+              setShowGrid((g) => {
+                const next = !g;
+                localStorage.setItem('mindora_show_grid', String(next));
+                return next;
+              })
+            }
+            className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+              showGrid ? 'bg-[#E8E9FF] text-[#5146C8]' : 'text-[#777A91] hover:bg-[#E8E9FF]'
+            }`}
+          >
+            Grid
+          </button>
+        </Tooltip>
+        <Tooltip content={showMinimap ? 'Hide Minimap' : 'Show Minimap'}>
+          <button
+            type="button"
+            onClick={() => setShowMinimap((m) => !m)}
+            className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+              showMinimap ? 'bg-[#E8E9FF] text-[#5146C8]' : 'text-[#777A91] hover:bg-[#E8E9FF]'
+            }`}
+          >
+            Map
+          </button>
+        </Tooltip>
+        <Tooltip content={snapToGrid ? 'Snap to Grid: ON' : 'Snap to Grid: OFF'}>
+          <button
+            type="button"
+            onClick={() => setSnapToGrid((s) => !s)}
+            className={`rounded-lg p-1.5 transition ${
+              snapToGrid ? 'bg-[#5146C8] text-white' : 'text-[#17182D] hover:bg-[#E8E9FF]'
+            }`}
+          >
+            <Grid3x3 className="h-4 w-4" />
+          </button>
+        </Tooltip>
+        <div className="h-4 w-px bg-[#E5E7F2]" />
+        <Tooltip label="Fit all objects">
+          <button
+            onClick={() => {
             const nonConn = objects.filter((o) => o.type !== 'connector');
             if (nonConn.length === 0) {
               setZoom(1);
@@ -850,6 +950,7 @@ function BoardView({
         >
           <Maximize2 className="h-4 w-4" />
         </button>
+        </Tooltip>
         <div className="h-4 w-px bg-[#E5E7F2]" />
         <button
           onClick={() => setZoom((z) => Math.max(0.15, z * 0.85))}
@@ -912,6 +1013,20 @@ function BoardView({
         onCancel={() => setShowVoicePrompt(false)}
       />
 
+      <ConfirmDialog
+        open={confirmDeleteSelected}
+        title={`Delete ${selectedIds.length} selected item(s)?`}
+        description="This removes the selected objects from the shared board (you can still press Ctrl+Z to undo)."
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={() => {
+          deleteObjects(selectedIds);
+          setSelectedIds([]);
+          setConfirmDeleteSelected(false);
+        }}
+        onCancel={() => setConfirmDeleteSelected(false)}
+      />
+
       <WhiteboardCanvas
         objects={objects}
         cursors={cursors}
@@ -930,6 +1045,8 @@ function BoardView({
         canvasElementRef={canvasElRef}
         darkMode={darkMode}
         canvasBg={canvasBg}
+        snapToGrid={snapToGrid}
+        showGrid={showGrid}
       />
     </div>
   );
@@ -958,6 +1075,7 @@ export function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [dashboardTab, setDashboardTab] = useState<'boards' | 'research' | 'tasks'>('boards');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showWsMenu, setShowWsMenu] = useState(false);
   const [deleteBoardTarget, setDeleteBoardTarget] = useState<string | null>(null);
@@ -1183,111 +1301,154 @@ export function App() {
   return (
     <div className="flex min-h-screen w-full bg-[#F4F5FF]">
       {/* Left Studio Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col justify-between border-r border-[#E5E7F2] bg-white p-4">
-        <div className="space-y-5">
-          <div className="flex items-center justify-between px-1">
-            <MindoraLogo size="md" />
-          </div>
-
-          <div ref={wsMenuRef} className="relative">
+      <aside
+        className={`hidden lg:flex shrink-0 flex-col justify-between border-r border-[#E5E7F2] bg-white transition-all duration-200 ${
+          sidebarCollapsed ? 'w-[60px] p-2' : 'w-60 p-3.5'
+        }`}
+      >
+        <div className="space-y-3.5">
+          <div
+            className={`flex items-center ${
+              sidebarCollapsed ? 'flex-col gap-2' : 'justify-between px-1'
+            }`}
+          >
+            {sidebarCollapsed ? (
+              <MindoraLogo size="sm" showText={false} />
+            ) : (
+              <MindoraLogo size="md" />
+            )}
             <button
               type="button"
-              aria-expanded={showWsMenu}
-              onClick={() => setShowWsMenu((v) => !v)}
-              className="flex w-full items-center justify-between rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2 text-xs font-semibold text-[#17182D] transition hover:border-[#5146C8]/50"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="rounded-lg p-1.5 text-[#777A91] transition hover:bg-[#E8E9FF] hover:text-[#17182D]"
             >
-              <span className="truncate">
-                {workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? 'Workspace'}
-              </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#777A91]" />
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
             </button>
-            {showWsMenu && (
-              <div className="studio-panel absolute left-0 right-0 top-11 z-40 rounded-xl p-1.5 animate-pop-in">
-                {workspaces.map((ws) => (
-                  <button
-                    key={ws.id}
-                    onClick={() => {
-                      setActiveWorkspaceId(ws.id);
-                      setShowWsMenu(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
-                  >
-                    <span className="truncate">{ws.name}</span>
-                    {ws.id === activeWorkspaceId && (
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[#5146C8]" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
+
+          {!sidebarCollapsed && (
+            <div ref={wsMenuRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={showWsMenu}
+                onClick={() => setShowWsMenu((v) => !v)}
+                className="flex w-full items-center justify-between rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-2 text-xs font-semibold text-[#17182D] transition hover:border-[#5146C8]/50"
+              >
+                <span className="truncate">
+                  {workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? 'Workspace'}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#777A91]" />
+              </button>
+              {showWsMenu && (
+                <div className="studio-panel absolute left-0 right-0 top-11 z-50 rounded-xl p-1.5 animate-pop-in">
+                  {workspaces.map((ws) => (
+                    <button
+                      key={ws.id}
+                      onClick={() => {
+                        setActiveWorkspaceId(ws.id);
+                        setShowWsMenu(false);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-[#17182D] hover:bg-[#E8E9FF]"
+                    >
+                      <span className="truncate">{ws.name}</span>
+                      {ws.id === activeWorkspaceId && (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-[#5146C8]" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <button
             onClick={() => setShowTemplateModal(true)}
-            className="mindora-btn-primary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold"
+            title="New Board"
+            className={`mindora-btn-primary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold ${
+              sidebarCollapsed ? 'px-0' : 'px-3'
+            }`}
           >
-            <Plus className="h-4 w-4" />
-            New Board
+            <Plus className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && <span>New Board</span>}
           </button>
 
           <nav className="space-y-1">
-            <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#777A91]">
-              Studio
-            </div>
+            {!sidebarCollapsed && (
+              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#777A91]">
+                Studio
+              </div>
+            )}
             <button
               onClick={() => setDashboardTab('boards')}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+              title="Collaborative Boards"
+              className={`flex w-full items-center rounded-xl py-2.5 text-xs font-semibold transition ${
+                sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+              } ${
                 dashboardTab === 'boards'
                   ? 'bg-[#5146C8]/10 text-[#5146C8]'
                   : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
               }`}
             >
-              <Frame className="h-4 w-4" />
-              Collaborative Boards
+              <Frame className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed && <span>Collaborative Boards</span>}
             </button>
             <button
               onClick={() => setDashboardTab('research')}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+              title="UX Research Studio"
+              className={`flex w-full items-center rounded-xl py-2.5 text-xs font-semibold transition ${
+                sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+              } ${
                 dashboardTab === 'research'
                   ? 'bg-[#5146C8]/10 text-[#5146C8]'
                   : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
               }`}
             >
-              <FolderTree className="h-4 w-4" />
-              UX Research Studio
+              <FolderTree className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed && <span>UX Research Studio</span>}
             </button>
             <button
               onClick={() => setDashboardTab('tasks')}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+              title="My Tasks & Notes"
+              className={`flex w-full items-center rounded-xl py-2.5 text-xs font-semibold transition ${
+                sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+              } ${
                 dashboardTab === 'tasks'
                   ? 'bg-[#249B70]/10 text-[#249B70]'
                   : 'text-[#777A91] hover:bg-[#E8E9FF] hover:text-[#17182D]'
               }`}
             >
-              <CalendarCheck className="h-4 w-4" />
-              My Tasks &amp; Notes
+              <CalendarCheck className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed && <span>My Tasks &amp; Notes</span>}
             </button>
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-[#E5E7F2] pt-4">
+        <div className="space-y-1.5 border-t border-[#E5E7F2] pt-3">
           <button
             onClick={() => setShowProfile(true)}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#17182D] transition hover:bg-[#E8E9FF]"
+            title={user.name}
+            className={`flex w-full items-center rounded-xl py-2 text-left text-xs font-semibold text-[#17182D] transition hover:bg-[#E8E9FF] ${
+              sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+            }`}
           >
-            <UserCheck className="h-4 w-4 text-[#249B70]" />
-            <span className="truncate">{user.name}</span>
+            <UserCheck className="h-4 w-4 shrink-0 text-[#249B70]" />
+            {!sidebarCollapsed && <span className="truncate">{user.name}</span>}
           </button>
           <button
-            onClick={() => {
-              setToken(null);
-              setUser(null);
-              setToast(null);
-            }}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#777A91] transition hover:bg-[#E8E9FF] hover:text-[#17182D]"
+            onClick={() => setShowSignOutConfirm(true)}
+            title="Sign out"
+            className={`flex w-full items-center rounded-xl py-2 text-left text-xs font-medium text-[#777A91] transition hover:bg-[#E8E9FF] hover:text-[#17182D] ${
+              sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+            }`}
           >
-            <LogOut className="h-4 w-4" />
-            Sign out
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>
@@ -1322,6 +1483,25 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setDashboardTab('tasks')}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-1.5 text-xs font-medium text-[#17182D] transition hover:border-[#5146C8] hover:bg-[#E8E9FF]"
+            >
+              <CalendarCheck className="h-3.5 w-3.5 text-[#249B70]" />
+              <span>
+                Today&apos;s To-Do:{' '}
+                {(() => {
+                  try {
+                    const cached = JSON.parse(localStorage.getItem('mindora_todos_cache') || '[]') as Array<{ completed?: boolean }>;
+                    const pending = cached.filter((t) => !t.completed).length;
+                    return pending > 0 ? `${pending} pending` : 'All clear';
+                  } catch {
+                    return 'Open';
+                  }
+                })()}
+              </span>
+            </button>
             <div ref={notifsMenuRef} className="relative">
               <button
                 onClick={() => setShowNotifs((v) => !v)}
@@ -1385,10 +1565,15 @@ export function App() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 lg:p-6">
+        <main className="w-full flex-1 p-3 sm:p-4">
         {dashboardTab === 'research' ? (
           <ResearchStudio
             workspaceId={activeWorkspaceId}
+            onLaunchTemplate={(tpl, title) => {
+              setNewBoardTitle(title);
+              setSelectedTemplate(tpl);
+              setShowTemplateModal(true);
+            }}
             onNotify={(title, subtitle) =>
               setToast({ id: String(Date.now()), kind: 'success', title, subtitle })
             }
@@ -1401,10 +1586,11 @@ export function App() {
           />
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-editorial text-2xl sm:text-3xl text-[#17182D]">
-              {timeGreeting}, {user.name.split(' ')[0]}
+            <h1 className="font-editorial flex items-center gap-2 text-2xl sm:text-3xl text-[#17182D]">
+              <LayoutDashboard className="h-5 w-5 text-[#5146C8]" />
+              <span>{timeGreeting}, {user.name.split(' ')[0]}</span>
             </h1>
             <p className="text-xs text-[#777A91]">
               Create a blank canvas or launch from an engineering &amp; UX research template.
@@ -1431,7 +1617,7 @@ export function App() {
             />
             <button
               onClick={() => setShowTemplateModal(true)}
-              className="mindora-btn-primary inline-flex h-10 items-center gap-1.5 rounded-[10px] px-4 text-xs font-semibold"
+              className="mindora-btn-primary inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-xs font-semibold"
             >
               <Plus className="h-4 w-4" />
               New Board
@@ -1531,7 +1717,7 @@ export function App() {
           </div>
         )}
             {/* Explore your next workshop (always visible for discovery) */}
-            <section className="mt-10 border-t border-[#E5E7F2] pt-8">
+            <section className="mt-6 border-t border-[#E5E7F2] pt-5">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="font-editorial text-2xl text-[#17182D]">
@@ -1614,63 +1800,70 @@ export function App() {
         onOpenProfile={() => setShowProfile(true)}
       />
 
-      {showTemplateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">
-          <form
-            onSubmit={handleCreateBoard}
-            className="w-full max-w-lg rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-xl"
+      {showTemplateModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowTemplateModal(false);
+            }}
           >
-            <h2 className="font-editorial text-2xl text-[#17182D]">Create a new board</h2>
-            <div className="mt-4">
-              <label className="block text-xs font-medium text-[#17182D]">Board title</label>
-              <input
-                autoFocus
-                required
-                value={newBoardTitle}
-                onChange={(e) => setNewBoardTitle(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 py-2 text-sm outline-none focus:border-[#5146C8] focus:bg-white"
-              />
-            </div>
-
-            <div className="mt-4">
-              <label className="block text-xs font-medium text-[#17182D]">Template</label>
-              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {BOARD_TEMPLATES.map((tpl) => (
-                  <button
-                    type="button"
-                    key={tpl.id}
-                    onClick={() => setSelectedTemplate(tpl.id)}
-                    className={`rounded-xl border p-3 text-left transition ${
-                      selectedTemplate === tpl.id
-                        ? 'border-[#5146C8] bg-[#5146C8]/5'
-                        : 'border-[#E5E7F2] hover:bg-[#F4F5FF]'
-                    }`}
-                  >
-                    <div className="text-xs font-semibold text-[#17182D]">{tpl.name}</div>
-                    <div className="mt-0.5 text-[11px] text-[#777A91]">{tpl.description}</div>
-                  </button>
-                ))}
+            <form
+              onSubmit={handleCreateBoard}
+              className="w-full max-w-lg rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-xl animate-pop-in"
+            >
+              <h2 className="font-editorial text-2xl text-[#17182D]">Create a new board</h2>
+              <div className="mt-4">
+                <label className="block text-xs font-medium text-[#17182D]">Board title</label>
+                <input
+                  autoFocus
+                  required
+                  value={newBoardTitle}
+                  onChange={(e) => setNewBoardTitle(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 py-2 text-sm outline-none focus:border-[#5146C8] focus:bg-white"
+                />
               </div>
-            </div>
 
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowTemplateModal(false)}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-[#777A91] hover:bg-[#E8E9FF]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4439B0]"
-              >
-                Launch Studio
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+              <div className="mt-4">
+                <label className="block text-xs font-medium text-[#17182D]">Template</label>
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {BOARD_TEMPLATES.map((tpl) => (
+                    <button
+                      type="button"
+                      key={tpl.id}
+                      onClick={() => setSelectedTemplate(tpl.id)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        selectedTemplate === tpl.id
+                          ? 'border-[#5146C8] bg-[#5146C8]/5'
+                          : 'border-[#E5E7F2] hover:bg-[#F4F5FF]'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold text-[#17182D]">{tpl.name}</div>
+                      <div className="mt-0.5 text-[11px] text-[#777A91]">{tpl.description}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-6 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowTemplateModal(false)}
+                  className="rounded-xl px-4 py-2 text-xs font-medium text-[#777A91] hover:bg-[#E8E9FF]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4439B0]"
+                >
+                  Launch Studio
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
       {showProfile && (
         <ProfileModal
           user={user}
@@ -1692,7 +1885,21 @@ export function App() {
         onConfirm={() => void confirmDeleteBoard()}
         onCancel={() => setDeleteBoardTarget(null)}
       />
-      <footer className="mx-auto mt-10 w-full max-w-[1440px] border-t border-[#E5E7F2] px-6 py-5 text-center text-[11px] text-[#777A91]">
+      <ConfirmDialog
+        open={showSignOutConfirm}
+        title="Sign out of Mindora?"
+        description="Are you sure you want to sign out? Any unsaved local drafts are cached, and you can sign back in anytime."
+        confirmLabel="Sign out"
+        variant="danger"
+        onConfirm={() => {
+          setShowSignOutConfirm(false);
+          setToken(null);
+          setUser(null);
+          setToast(null);
+        }}
+        onCancel={() => setShowSignOutConfirm(false)}
+      />
+      <footer className="mt-4 w-full border-t border-[#E5E7F2] px-4 py-2.5 text-center text-[11px] text-[#777A91]">
         © 2026 Mindora Studio · Collaborative Whiteboard &amp; UX Research Platform · All rights reserved.
       </footer>
       </div>

@@ -1,6 +1,14 @@
 import type { BoardObject } from '@mirro/shared';
 
-export type TemplateId = 'blank' | 'retro' | 'journey' | 'system-design' | 'card-sorting';
+export type TemplateId =
+  | 'blank'
+  | 'retro'
+  | 'journey'
+  | 'system-design'
+  | 'card-sorting'
+  | 'wireframe'
+  | 'prototype'
+  | 'usability-test';
 
 export interface BoardTemplate {
   id: TemplateId;
@@ -94,6 +102,63 @@ export const BOARD_TEMPLATES: BoardTemplate[] = [
         { id: crypto.randomUUID(), type: 'sticky', x: 750, y: 140, w: 200, h: 100, text: 'My Loans', color: '#FEF08A' },
         { id: crypto.randomUUID(), type: 'sticky', x: 750, y: 260, w: 200, h: 100, text: 'Documents & KYC', color: '#FED7AA' },
         { id: crypto.randomUUID(), type: 'sticky', x: 750, y: 380, w: 200, h: 100, text: 'Payment History', color: '#BBF7D0' },
+      ];
+    },
+  },
+  {
+    id: 'wireframe',
+    name: '04 · Wireframing Kit',
+    description: 'Low-fidelity screen frames, navigation header, cards & CTAs.',
+    objects: () => {
+      const shell = crypto.randomUUID();
+      const nav = crypto.randomUUID();
+      const hero = crypto.randomUUID();
+      const c1 = crypto.randomUUID();
+      const c2 = crypto.randomUUID();
+      return [
+        { id: shell, type: 'frame', x: 80, y: 60, w: 720, h: 480, text: 'Mobile / Web Screen Wireframe', color: 'rgba(244, 245, 255, 0.8)' },
+        { id: nav, type: 'rect', x: 110, y: 110, w: 660, h: 52, text: 'Top Nav: Dashboard | My Loans | Payments | Documents | Profile', color: '#FFFFFF', strokeColor: '#64748B' },
+        { id: hero, type: 'rect', x: 110, y: 185, w: 660, h: 130, text: 'Hero Summary Card (Active Loan Balance & Next EMI Due)', color: '#F1F5F9', strokeColor: '#94A3B8' },
+        { id: c1, type: 'rect', x: 110, y: 340, w: 315, h: 160, text: 'Panel A: Quick Actions (Pay EMI, Download Statement)', color: '#FFFFFF', strokeColor: '#94A3B8' },
+        { id: c2, type: 'rect', x: 455, y: 340, w: 315, h: 160, text: 'Panel B: Recent Payment History', color: '#FFFFFF', strokeColor: '#94A3B8' },
+      ];
+    },
+  },
+  {
+    id: 'prototype',
+    name: '05 · Interactive Prototype Flow',
+    description: 'Connected multi-screen flow for click-through validation.',
+    objects: () => {
+      const s1 = crypto.randomUUID();
+      const s2 = crypto.randomUUID();
+      const s3 = crypto.randomUUID();
+      const s4 = crypto.randomUUID();
+      return [
+        { id: s1, type: 'rect', x: 60, y: 160, w: 200, h: 140, text: 'Screen 1: Dashboard\n[Click: Payments]', color: '#DBEAFE', strokeColor: '#2563EB' },
+        { id: s2, type: 'rect', x: 330, y: 160, w: 200, h: 140, text: 'Screen 2: Payments Hub\n[Click: Payment History]', color: '#E0E7FF', strokeColor: '#4F46E5' },
+        { id: s3, type: 'rect', x: 600, y: 90, w: 200, h: 120, text: 'Screen 3A: EMI Receipts\n[Download PDF]', color: '#DCFCE7', strokeColor: '#16A34A' },
+        { id: s4, type: 'rect', x: 600, y: 250, w: 200, h: 120, text: 'Screen 3B: Pay EMI\n[Confirm UPI / Bank]', color: '#FEF3C7', strokeColor: '#D97706' },
+        { id: crypto.randomUUID(), type: 'connector', x: 0, y: 0, w: 0, h: 0, fromId: s1, toId: s2, text: '' },
+        { id: crypto.randomUUID(), type: 'connector', x: 0, y: 0, w: 0, h: 0, fromId: s2, toId: s3, text: '' },
+        { id: crypto.randomUUID(), type: 'connector', x: 0, y: 0, w: 0, h: 0, fromId: s2, toId: s4, text: '' },
+      ];
+    },
+  },
+  {
+    id: 'usability-test',
+    name: '06 · Usability Test Board',
+    description: 'Capture task observations, friction points, and UX fixes.',
+    objects: () => {
+      const f1 = crypto.randomUUID();
+      const f2 = crypto.randomUUID();
+      const f3 = crypto.randomUUID();
+      return [
+        { id: f1, type: 'frame', x: 60, y: 80, w: 320, h: 420, text: 'Task Observations', color: 'rgba(219, 234, 254, 0.5)' },
+        { id: f2, type: 'frame', x: 410, y: 80, w: 320, h: 420, text: 'Friction & Confusion', color: 'rgba(254, 226, 226, 0.5)' },
+        { id: f3, type: 'frame', x: 760, y: 80, w: 320, h: 420, text: 'UX Fixes to Ship', color: 'rgba(220, 252, 231, 0.5)' },
+        { id: crypto.randomUUID(), type: 'sticky', x: 90, y: 140, w: 220, h: 110, text: 'P1 found Payment History in 3.2s directly', color: '#DBEAFE' },
+        { id: crypto.randomUUID(), type: 'sticky', x: 440, y: 140, w: 220, h: 110, text: 'Users looked under Documents for Loan Statements instead of My Loans', color: '#FECDD3' },
+        { id: crypto.randomUUID(), type: 'sticky', x: 790, y: 140, w: 220, h: 110, text: 'Add Loan Statements shortcut in Documents & re-run Tree Test', color: '#BBF7D0' },
       ];
     },
   },

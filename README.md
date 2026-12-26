@@ -48,3 +48,37 @@ pnpm -r test
    - Output Directory: `dist`
    - Env vars: `VITE_API_URL=https://<your-server-url>`, `VITE_WS_URL=wss://<your-server-url>`
 
+
+
+## System Architecture
+
+```mermaid
+flowchart LR
+  Web["Web Client (apps/web)\nReact + 2D Canvas + Yjs + IndexedDB"]
+  Server["API & Sync Server (apps/server)\nFastify + Yjs WebSocket + RBAC"]
+  Redis["Redis\nPub/Sub + AI Job Queue"]
+  Worker["Async AI Worker (apps/worker)\nGemini + Local Fallbacks"]
+  DB["PostgreSQL (Neon)\nSnapshots + Incremental Updates"]
+
+  Web <-->|"REST + WS (Yjs Sync)"| Server
+  Server <-->|"Snapshots & Updates"| DB
+  Server <-->|"Enqueue / PubSub"| Redis
+  Redis <-->|"Process Jobs"| Worker
+  Worker -->|"CRDT Mutation (INTERNAL_AI_SECRET)"| Server
+```
+
+## Eval Hooks Reference (`ENABLE_EVAL_HOOKS=true`)
+
+| Endpoint | Method | Purpose |
+| :--- | :--- | :--- |
+| `/api/eval/session` | `POST` | Creates a board with 4 users (`owner_token`, `editor_token`, `commenter_token`, `viewer_token`) |
+| `/api/boards/:boardId/objects` | `GET` | Returns `{"objects": [...]}` from the live Yjs `Y.Doc` |
+| `/api/boards/:boardId/objects` | `POST` | Creates an object (`sticky\|rect\|ellipse\|text\|connector\|frame`) via CRDT (`403` for commenter/viewer) |
+| `/api/boards/:boardId/objects/:id` | `PATCH` | Updates object fields via the same Yjs `Y.Doc` & broadcasts live |
+
+## Zero-Cost Deployment Guide ($0 / No Credit Card)
+
+1. **PostgreSQL**: Create a free database on **Neon** (`DATABASE_URL`).
+2. **Redis**: Create a free Redis instance on **Upstash** (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, or `REDIS_URL`).
+3. **Backend (`apps/server`)**: Deploy on **Render** Free Web Service (`pnpm --filter @mirro/server build` → `pnpm --filter @mirro/server start`), setting `JWT_SECRET`, `INTERNAL_AI_SECRET`, `DATABASE_URL`, and `GEMINI_API_KEY` (Google AI Studio Free Tier).
+4. **Frontend (`apps/web`)**: Deploy on **Vercel** Hobby (`pnpm --filter @mirro/web build`, output `apps/web/dist`), setting `VITE_API_URL` and `VITE_WS_URL` to your Render URL.

@@ -15,7 +15,7 @@ import { roomManager } from '../yjs/roomManager.js';
 import { uuidSchema } from '../validation/schemas.js';
 
 const INTERNAL_AI_SECRET =
-  process.env.INTERNAL_AI_SECRET ?? process.env.JWT_SECRET ?? 'dev_mirro_secret_change_in_prod';
+  process.env.INTERNAL_AI_SECRET ?? 'dev_internal_ai_secret_change_in_prod';
 
 let queueRedis: Redis | null = null;
 function getQueueRedis(): Redis | null {

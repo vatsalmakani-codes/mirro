@@ -14,7 +14,17 @@
     />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>mindora. — Collaborative Visual Workspace</title>
+    <title>Mindora — Collaborative Visual Workspace</title>
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('mirro_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

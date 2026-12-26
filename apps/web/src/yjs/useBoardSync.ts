@@ -39,8 +39,18 @@ export function useBoardSync(
   const [objects, setObjects] = useState<BoardObject[]>([]);
   const [cursors, setCursors] = useState<RemoteCursor[]>([]);
   const [status, setStatus] = useState<'connecting' | 'connected' | 'offline'>('connecting');
+  const [wakingServer, setWakingServer] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+
+  useEffect(() => {
+    if (status !== 'connecting') {
+      setWakingServer(false);
+      return;
+    }
+    const id = window.setTimeout(() => setWakingServer(true), 2500);
+    return () => window.clearTimeout(id);
+  }, [status]);
 
   const doc = useMemo(() => new Y.Doc(), [boardId]);
   const awareness = useMemo(() => new awarenessProtocol.Awareness(doc), [doc]);
@@ -254,6 +264,7 @@ export function useBoardSync(
     objects,
     cursors,
     status,
+    wakingServer,
     canUndo,
     canRedo,
     upsertObject,

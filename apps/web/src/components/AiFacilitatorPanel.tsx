@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Layers, ListChecks, Network, ShieldAlert, Sparkles, X } from 'lucide-react';
-import type { BoardRole } from '@mirro/shared';
+import type { BoardObject, BoardRole } from '@mirro/shared';
 import { canComment, canEdit } from '@mirro/shared';
 import { apiFetch } from '../api';
+import { clusterStickiesLocally, generateLocalDiagram, summarizeBoardLocally } from '../utils/localAi';
 
 interface AiJobStatus {
   id: string;
@@ -23,6 +24,8 @@ interface AiFacilitatorPanelProps {
   boardId: string;
   role: BoardRole;
   selectedIds: string[];
+  objects?: BoardObject[];
+  onUpsertObject?: (obj: Partial<BoardObject> & { id: string }) => void;
   onCritiqueComplete: () => void;
   onClose: () => void;
 }
@@ -31,6 +34,8 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
   boardId,
   role,
   selectedIds,
+  objects = [],
+  onUpsertObject,
   onCritiqueComplete,
   onClose,
 }) => {
@@ -68,6 +73,46 @@ export const AiFacilitatorPanel: React.FC<AiFacilitatorPanelProps> = ({
       };
       window.setTimeout(() => void poll(), 400);
     } catch (err) {
+      if (type === 'cluster' && onUpsertObject && objects.length > 0) {
+        const { patches, clustersCount } = clusterStickiesLocally(objects, selectedIds);
+        if (patches.length > 0) {
+          patches.forEach((p) => onUpsertObject(p));
+          setJob({
+            id: 'local-cluster',
+            type: 'cluster',
+            status: 'completed',
+            progress: 100,
+            result: {
+              clustersCount,
+              summary: `Offline local clustering organized stickies into ${clustersCount} theme(s).`,
+            },
+          });
+          return;
+        }
+      }
+      if (type === 'summary') {
+        const res = summarizeBoardLocally(objects);
+        setJob({
+          id: 'local-summary',
+          type: 'summary',
+          status: 'completed',
+          progress: 100,
+          result: res,
+        });
+        return;
+      }
+      if (type === 'diagram' && onUpsertObject) {
+        const nodes = generateLocalDiagram(diagramPrompt);
+        nodes.forEach((n) => onUpsertObject(n));
+        setJob({
+          id: 'local-diagram',
+          type: 'diagram',
+          status: 'completed',
+          progress: 100,
+          result: { nodeCount: nodes.length, summary: 'Generated offline diagram template on canvas.' },
+        });
+        return;
+      }
       setError((err as Error).message);
     }
   };

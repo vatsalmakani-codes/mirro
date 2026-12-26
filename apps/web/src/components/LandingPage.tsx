@@ -1,19 +1,22 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRight,
-  Briefcase,
-  CalendarCheck,
+  BarChart3,
   CheckCircle2,
-  Code2,
-  Compass,
+  Cpu,
+  Database,
   Eye,
   EyeOff,
-  GraduationCap,
+  FolderTree,
+  Frame,
+  GitMerge,
   Layers,
+  Mail,
   MessageSquare,
   Moon,
-  Palette,
-  Presentation,
+  Play,
+  Send,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -22,6 +25,8 @@ import {
   X,
 } from 'lucide-react';
 import { MindoraLogo } from './MindoraLogo';
+import { DemoWhiteboardModal } from './DemoWhiteboardModal';
+import { Tooltip } from './ui';
 
 interface LandingPageProps {
   onAuthSuccess: (
@@ -34,82 +39,75 @@ interface LandingPageProps {
   onToggleDarkMode: () => void;
 }
 
-const WORKFLOW_STEPS = [
-  { step: '01', label: 'Discover', desc: 'Capture sticky notes, ideas & raw insights in live sessions' },
-  { step: '02', label: 'Research', desc: 'Run Open, Closed & Hybrid Card Sorting studies with participants' },
-  { step: '03', label: 'Organize', desc: 'Cluster messy notes into clear themes with one-click AI' },
-  { step: '04', label: 'Design', desc: 'Build system diagrams, user journeys & wireframes together' },
-  { step: '05', label: 'Test', desc: 'Measure navigation findability with interactive Tree Testing' },
-  { step: '06', label: 'Analyze', desc: 'Review success %, directness & agreement matrices instantly' },
-  { step: '07', label: 'Improve', desc: 'Turn decisions into scheduled tasks & personal reminders' },
+const UX_STEPS = [
+  {
+    step: '01',
+    title: 'Card Sorting',
+    tag: 'Group info',
+    desc: 'Run Open, Closed & Hybrid card sorts to discover how users group concepts.',
+  },
+  {
+    step: '02',
+    title: 'Info Architecture',
+    tag: 'Build tree',
+    desc: 'Structure parent categories & child pages in an interactive IA tree editor.',
+  },
+  {
+    step: '03',
+    title: 'Tree Testing',
+    tag: 'Validate nav',
+    desc: 'Measure Success %, Directness, First Click, Time & Paths with Treejack.',
+  },
+  {
+    step: '04',
+    title: 'Wireframing',
+    tag: 'Screen layout',
+    desc: 'Sketch low-fidelity screen layouts directly on the infinite whiteboard.',
+  },
+  {
+    step: '05',
+    title: 'Prototyping',
+    tag: 'Interactive',
+    desc: 'Connect screens and flows with live connectors, frames & AI critique.',
+  },
+  {
+    step: '06',
+    title: 'Usability Test',
+    tag: 'Verify UX',
+    desc: 'Capture observations, friction points & action items together in real time.',
+  },
 ];
 
-const AUDIENCE_PROFILES = [
+const ARCHITECTURE_PILLARS = [
   {
-    id: 'ux',
-    label: 'UI/UX Designers',
-    icon: <Palette className="h-4 w-4" />,
-    headline: 'From messy discovery to validated information architecture',
-    points: [
-      'Run Open, Closed & Hybrid Card Sorting without paying for separate tools',
-      'Validate navigation menus with Optimal-style Tree Testing & success metrics',
-      'Export crisp PNG, SVG, and PDF boards for design reviews',
-    ],
+    icon: <GitMerge className="h-4 w-4 text-[#5146C8]" />,
+    title: 'Conflict-Free CRDT Sync (Yjs)',
+    desc: '10+ concurrent editors draw, move, and resize simultaneously without overwrites. Per-user Undo/Redo ensures your Ctrl+Z never undoes a teammate’s work.',
   },
   {
-    id: 'facilitators',
-    label: 'Facilitators & Consultants',
-    icon: <Presentation className="h-4 w-4" />,
-    headline: 'Run energizing workshops where every voice is heard',
-    points: [
-      'Time-box activities with the built-in workshop timer & emoji voting stamps',
-      'Cluster dozens of sticky notes into labelled themes in seconds',
-      'Generate instant board summaries and action items for clients',
-    ],
+    icon: <Database className="h-4 w-4 text-[#249B70]" />,
+    title: 'Snapshot Compaction & History',
+    desc: 'Incremental CRDT updates compact into binary snapshots so 2,000-object boards load in under 2 seconds with instant version restore.',
   },
   {
-    id: 'engineers',
-    label: 'Developers & Engineers',
-    icon: <Code2 className="h-4 w-4" />,
-    headline: 'Design architectures together with zero-conflict live sync',
-    points: [
-      'Type a prompt like "draw a URL shortener" to get editable shapes & connectors',
-      'Request an AI system critique that leaves actionable comments on your design',
-      'Keep working offline—your edits merge automatically when you reconnect',
-    ],
+    icon: <Sparkles className="h-4 w-4 text-[#5146C8]" />,
+    title: 'Undoable Async AI Facilitator',
+    desc: 'Cluster sticky notes into labelled themes, turn text into editable diagrams, summarize action items, or critique system designs—synced & undoable for everyone.',
   },
   {
-    id: 'marketers',
-    label: 'Marketers & Students',
-    icon: <GraduationCap className="h-4 w-4" />,
-    headline: 'Visual brainstorming, campaign planning & study maps made simple',
-    points: [
-      'Start fast with ready-made Retro, User Journey & Affinity templates',
-      'Pin comments and @mention teammates right on any sticky note or card',
-      '100% free forever with no paywalls or hidden limits',
-    ],
+    icon: <WifiOff className="h-4 w-4 text-[#249B70]" />,
+    title: 'Offline-First Auto-Merge',
+    desc: 'Keep working even when disconnected. Local IndexedDB edits automatically merge via Yjs state vectors the moment you reconnect.',
   },
   {
-    id: 'pm',
-    label: 'Project Managers',
-    icon: <Briefcase className="h-4 w-4" />,
-    headline: 'Keep sprints, decisions, and follow-ups aligned in one place',
-    points: [
-      'Restore any previous board checkpoint with full Version History',
-      'Track personal to-dos, notes, and scheduled reminders on your dashboard',
-      'Control exactly who can edit, comment, or view with role-based Share Links',
-    ],
+    icon: <FolderTree className="h-4 w-4 text-[#5146C8]" />,
+    title: 'Built-in UX Research Add-ons',
+    desc: 'Card Sorting & Optimal-style Tree Testing live right beside your boards—no switching tools or extra subscriptions.',
   },
   {
-    id: 'teams',
-    label: 'Office & Teams Users',
-    icon: <Users className="h-4 w-4" />,
-    headline: 'Simple enough for anyone, powerful enough for the whole org',
-    points: [
-      'See live teammate cursors, names, and presence in real time',
-      'Switch between Light and Dark mode anytime for comfortable viewing',
-      'Guided Mindora Assistant helps new teammates get started in seconds',
-    ],
+    icon: <MessageSquare className="h-4 w-4 text-[#249B70]" />,
+    title: 'Comments, @Mentions & Exports',
+    desc: 'Pin threaded discussions to any shape, notify teammates via @mentions, use Voice-to-Sticky, and export crisp PNG, SVG, or PDF.',
   },
 ];
 
@@ -117,26 +115,26 @@ const ROLE_CARDS = [
   {
     role: 'Owner',
     badge: 'bg-[#5146C8]/15 text-[#5146C8]',
-    who: 'Creator of the workspace or board',
-    perms: 'Full control: edit canvas, manage members, create share links, restore snapshots, and delete boards.',
+    who: 'Workspace or board creator',
+    perms: 'Full control: edit canvas, manage studies, create share links, restore snapshots, and delete.',
   },
   {
     role: 'Editor',
     badge: 'bg-[#249B70]/15 text-[#249B70]',
-    who: 'Invited via Editor share link or workspace',
-    perms: 'Create, move, resize, and delete board objects, run AI Facilitator actions, and post comments.',
+    who: 'Invited via Editor share link',
+    perms: 'Create, move, resize objects, run AI Facilitator actions, and post comments live.',
   },
   {
     role: 'Commenter',
     badge: 'bg-sky-500/15 text-sky-700',
     who: 'Invited via Commenter share link',
-    perms: 'View the live canvas, pin comments, reply to threads, and @mention teammates without altering shapes.',
+    perms: 'View live canvas, pin comments, reply to threads, and @mention teammates.',
   },
   {
     role: 'Viewer',
     badge: 'bg-[#E8E9FF] text-[#777A91]',
     who: 'Invited via Viewer share link',
-    perms: 'Read-only live access. All editing and mutation actions are strictly blocked.',
+    perms: 'Read-only live access. All editing and mutation actions are blocked server-side.',
   },
 ];
 
@@ -154,8 +152,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [activeWorkflow, setActiveWorkflow] = useState<'brainstorm' | 'diagram' | 'retro' | 'research'>('brainstorm');
-  const [activeAudience, setActiveAudience] = useState<string>('ux');
+  const [activeCanvasTab, setActiveCanvasTab] = useState<
+    'whiteboard' | 'diagram' | 'retro' | 'research'
+  >('whiteboard');
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactMsg, setContactMsg] = useState('');
+  const [contactSent, setContactSent] = useState(false);
 
   useEffect(() => {
     if (!authModalOpen) return;
@@ -194,214 +197,314 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   };
 
-  const selectedAudience = AUDIENCE_PROFILES.find((a) => a.id === activeAudience) ?? AUDIENCE_PROFILES[0];
-
   return (
-    <div className="min-h-screen w-full bg-[#F4F5FF] text-[#17182D]">
-      {/* Top Navigation (64px) */}
-      <header className="sticky top-0 z-30 border-b border-[#E5E7F2] bg-[#F4F5FF]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between px-6 lg:px-10">
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#F4F5FF] text-[#17182D]">
+      {/* Full-page subtle 3D perspective animated dot-grid background */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-85">
+        <div className="bg-3d-grid absolute -inset-x-24 -top-24 h-[140%]" />
+      </div>
+      {/* Sticky Top Header */}
+      <header className="sticky top-0 z-30 border-b border-[#E5E7F2] bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-6">
-            <MindoraLogo size="md" />
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="Scroll to top"
+              className="transition hover:opacity-80"
+            >
+              <MindoraLogo size="md" />
+            </button>
             <nav className="hidden md:flex items-center gap-5 text-xs font-medium text-[#777A91]">
-              <a href="#audiences" className="transition hover:text-[#17182D]">Who It&apos;s For</a>
-              <a href="#workflow" className="transition hover:text-[#17182D]">7-Step Flow</a>
-              <a href="#capabilities" className="transition hover:text-[#17182D]">Why Mindora</a>
-              <a href="#roles" className="transition hover:text-[#17182D]">Roles &amp; Access</a>
+              {[
+                ['whiteboard', 'Whiteboard & AI'],
+                ['workflow', '6-Step UX Flow'],
+                ['architecture', 'CRDT & Scale'],
+                ['roles', 'Roles & Access'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() =>
+                    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                  className="transition hover:text-[#17182D]"
+                >
+                  {label}
+                </button>
+              ))}
             </nav>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <Tooltip label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'} position="bottom">
+              <button
+                onClick={onToggleDarkMode}
+                aria-label="Toggle theme"
+                className="rounded-xl border border-[#E5E7F2] p-2 text-[#17182D] transition hover:bg-[#E8E9FF]"
+              >
+                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+            </Tooltip>
             <button
-              onClick={onToggleDarkMode}
-              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label="Toggle theme"
-              className="rounded-[10px] border border-[#E5E7F2] p-2 text-[#17182D] transition hover:bg-[#E8E9FF]"
+              onClick={() => setDemoOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-1.5 text-xs font-semibold text-[#5146C8] transition hover:border-[#5146C8] hover:bg-[#E8E9FF]"
             >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              <Play className="h-3 w-3" />
+              Live Demo
             </button>
             <button
               onClick={() => openAuth('login')}
-              className="rounded-[10px] px-3.5 py-2 text-xs font-semibold text-[#17182D] transition hover:bg-[#E8E9FF]"
+              className="rounded-xl px-3.5 py-2 text-xs font-semibold text-[#17182D] transition hover:bg-[#E8E9FF]"
             >
               Sign in
             </button>
             <button
               onClick={() => openAuth('register')}
-              className="mindora-btn-primary inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#4439B0]"
             >
-              Start Free Studio
+              Launch Whiteboard
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden mx-auto w-full max-w-[1440px] px-6 pt-14 pb-16 lg:px-10">
-        {/* Ambient atmospheric glow */}
-        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#5146C8]/15 blur-3xl animate-ambient" />
-        <div className="pointer-events-none absolute top-16 right-0 h-72 w-72 rounded-full bg-[#8585F5]/15 blur-3xl animate-ambient" style={{ animationDelay: '3s' }} />
+      {/* Hero Section: Realtime Collaborative Whiteboard + AI Facilitator (Full-Screen Multi-Color Animated Backdrop) */}
+      <section
+        id="whiteboard"
+        className="relative flex min-h-[calc(100vh-3.5rem)] w-full items-center overflow-hidden bg-gradient-to-br from-[#5146C8]/12 via-[#F4F5FF] to-[#249B70]/12 px-4 py-10 sm:px-6 lg:py-12"
+      >
+        {/* Multi-color animated gradient orbs */}
+        <div className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-[#5146C8]/25 blur-3xl animate-ambient" />
+        <div
+          className="pointer-events-none absolute top-1/4 right-0 h-88 w-88 rounded-full bg-[#249B70]/20 blur-3xl animate-ambient"
+          style={{ animationDelay: '2.5s' }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 left-1/3 h-80 w-80 rounded-full bg-[#8585F5]/25 blur-3xl animate-ambient"
+          style={{ animationDelay: '5s' }}
+        />
 
-        <div className="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-6 animate-fade-up">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E5E7F2] bg-white/90 px-3.5 py-1.5 text-[11px] font-semibold text-[#777A91] shadow-2xs backdrop-blur">
+        <div className="relative z-10 mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-6 space-y-5 animate-fade-up">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E5E7F2] bg-white px-3.5 py-1 text-[11px] font-semibold text-[#5146C8] shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-[#249B70] animate-pulse" />
-              Think. Visualize. Collaborate.
+              Realtime Collaborative Whiteboard · AI Facilitator · UX Research
             </div>
-            <h1 className="font-editorial mt-5 text-5xl leading-[1.04] tracking-tight text-[#17182D] sm:text-6xl">
-              Ideas become <span className="text-[#5146C8]">better</span> together.
+            <h1 className="font-editorial text-4xl leading-[1.05] tracking-tight text-[#17182D] sm:text-5xl lg:text-[54px]">
+              One infinite whiteboard for{' '}
+              <span className="text-[#5146C8]">teams, AI &amp; UX research.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#777A91]">
-              A creative workspace for teams to think, plan, research and collaborate—combining an
-              infinite multiplayer whiteboard, AI facilitator, Card Sorting, Tree Testing, and
-              personal task scheduling.
+            <p className="max-w-xl text-sm sm:text-base leading-relaxed text-[#777A91]">
+              Run retros, brainstorms, system design sessions, and full UX workshops together.
+              10+ concurrent editors collaborate on an infinite canvas with zero conflicts (Yjs CRDT),
+              offline auto-merge, an undoable AI facilitator, plus built-in Card Sorting &amp; Tree Testing.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 onClick={() => openAuth('register')}
-                className="mindora-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#5146C8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4439B0]"
               >
-                Create Free Workspace
+                Open Free Whiteboard Studio
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
-                onClick={() => openAuth('login')}
-                className="rounded-xl border border-[#E5E7F2] bg-white px-6 py-3.5 text-sm font-semibold text-[#17182D] transition hover:bg-[#E8E9FF]"
+                onClick={() => setDemoOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#5146C8]/40 bg-white px-4 py-2.5 text-sm font-semibold text-[#5146C8] transition hover:bg-[#E8E9FF]"
               >
-                Sign in to Studio
+                <Play className="h-3.5 w-3.5" />
+                Try Live Demo (No Login)
               </button>
             </div>
-            <div className="mt-7 flex flex-wrap items-center gap-3 text-xs font-medium text-[#777A91]">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 border border-[#E5E7F2]">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#249B70]" /> 10+ Live Editors
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-[#777A91]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7F2] bg-white px-2.5 py-1">
+                <Users className="h-3.5 w-3.5 text-[#5146C8]" /> 10+ Concurrent Editors
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 border border-[#E5E7F2]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7F2] bg-white px-2.5 py-1">
+                <Cpu className="h-3.5 w-3.5 text-[#249B70]" /> 2,000+ Objects &lt; 2s
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7F2] bg-white px-2.5 py-1">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#249B70]" /> Offline Auto-Merge
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 border border-[#E5E7F2]">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#249B70]" /> 100% Free Forever
               </span>
             </div>
           </div>
 
-          {/* Interactive Animated Studio Preview */}
+          {/* Animated Multiplayer Whiteboard Preview */}
           <div className="lg:col-span-6 animate-fade-up">
-            <div className="mindora-card relative overflow-hidden rounded-2xl p-5 shadow-lg">
+            <div className="rounded-2xl border border-[#E5E7F2] bg-white p-4 shadow-lg">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7F2] pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#5146C8] animate-pulse" />
-                  <span className="text-xs font-semibold">Mindora Live Studio</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#249B70] animate-pulse" />
+                  <span className="text-xs font-semibold text-[#17182D]">
+                    Live Workshop Canvas · 12 Editors Online
+                  </span>
                 </div>
                 <div className="flex flex-wrap gap-1 text-[11px]">
-                  {(['brainstorm', 'diagram', 'retro', 'research'] as const).map((tab) => (
+                  {(
+                    [
+                      ['whiteboard', 'Whiteboard & AI'],
+                      ['diagram', 'Text-to-Diagram'],
+                      ['retro', 'Sprint Retro'],
+                      ['research', 'UX Add-ons'],
+                    ] as const
+                  ).map(([id, label]) => (
                     <button
-                      key={tab}
-                      onClick={() => setActiveWorkflow(tab)}
-                      className={`rounded-lg px-2.5 py-1 capitalize transition ${
-                        activeWorkflow === tab
-                          ? 'bg-[#17182D] text-white'
+                      key={id}
+                      onClick={() => setActiveCanvasTab(id)}
+                      className={`rounded-lg px-2.5 py-1 font-medium transition ${
+                        activeCanvasTab === id
+                          ? 'bg-[#5146C8] text-white'
                           : 'text-[#777A91] hover:bg-[#F4F5FF]'
                       }`}
                     >
-                      {tab}
+                      {label}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="relative mt-4 h-72 overflow-hidden rounded-xl border border-dashed border-[#E5E7F2] bg-[#F4F5FF] p-4">
-                {activeWorkflow === 'brainstorm' && (
-                  <div className="grid grid-cols-2 gap-3 pt-4 animate-pop-in">
-                    <div className="rounded-xl bg-[#FEF08A] p-3 text-[#17182D] shadow-xs transition hover:-translate-y-0.5">
-                      <div className="text-xs font-semibold">Instant Live Sync</div>
-                      <div className="mt-1 text-[11px] text-[#777A91]">Zero-conflict team editing</div>
+              <div className="relative mt-3 h-72 overflow-hidden rounded-xl border border-dashed border-[#E5E7F2] bg-[#F4F5FF] p-4">
+                {activeCanvasTab === 'whiteboard' && (
+                  <div className="grid grid-cols-2 gap-3 pt-3 animate-pop-in">
+                    <div className="rounded-xl bg-[#FEF08A] p-3 text-slate-900 shadow-xs transition hover:-translate-y-0.5">
+                      <div className="text-xs font-semibold">Sticky Notes &amp; Shapes</div>
+                      <div className="mt-1 text-[11px] text-slate-700">
+                        Pan, zoom, resize &amp; connect infinitely
+                      </div>
                     </div>
-                    <div className="rounded-xl bg-[#BBF7D0] p-3 text-[#17182D] shadow-xs transition hover:-translate-y-0.5">
-                      <div className="text-xs font-semibold">Offline Merge</div>
-                      <div className="mt-1 text-[11px] text-[#777A91]">Keeps working without Wi-Fi</div>
+                    <div className="rounded-xl bg-[#BBF7D0] p-3 text-slate-900 shadow-xs transition hover:-translate-y-0.5">
+                      <div className="text-xs font-semibold">Zero-Conflict CRDT</div>
+                      <div className="mt-1 text-[11px] text-slate-700">
+                        Per-user Undo/Redo + offline merge
+                      </div>
                     </div>
-                    <div className="col-span-2 rounded-xl border border-[#5146C8]/30 bg-white/95 p-3">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5146C8]">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        AI Theme: Team Collaboration
+                    <div className="col-span-2 rounded-xl border border-[#5146C8]/30 bg-white p-3 shadow-2xs">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-[#5146C8]">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          AI Facilitator: Clustered 14 Sticky Notes into 3 Themes
+                        </span>
+                        <span className="font-mono-tech rounded bg-[#E8E9FF] px-1.5 py-0.5 text-[10px] text-[#5146C8]">
+                          UNDOABLE
+                        </span>
                       </div>
                       <p className="mt-1 text-[11px] text-[#777A91]">
-                        Clustered sticky notes into a labelled frame—synced to everyone and undoable.
+                        AI edits commit through the same Yjs CRDT so every collaborator sees them live.
                       </p>
                     </div>
                   </div>
                 )}
 
-                {activeWorkflow === 'diagram' && (
+                {activeCanvasTab === 'diagram' && (
                   <div className="flex h-full flex-col items-center justify-center gap-3 animate-pop-in">
-                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                       <div className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
-                        User App
+                        Web Client (Yjs)
                       </div>
                       <ArrowRight className="h-4 w-4 text-[#777A91]" />
                       <div className="rounded-lg border border-sky-400 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-950">
-                        Smart Router
+                        WS Sync + Redis
                       </div>
                       <ArrowRight className="h-4 w-4 text-[#777A91]" />
                       <div className="rounded-full border border-emerald-500 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-950">
-                        Cloud Store
+                        Postgres Snapshots
                       </div>
                     </div>
-                    <span className="text-[11px] font-medium text-[#777A91]">
-                      Generated from: &ldquo;draw the architecture of a URL shortener&rdquo;
+                    <span className="rounded-lg border border-[#E5E7F2] bg-white px-3 py-1.5 text-[11px] text-[#777A91]">
+                      Prompt: &ldquo;Draw the architecture of a URL shortener&rdquo; → Editable shapes &amp; AI critique
                     </span>
                   </div>
                 )}
 
-                {activeWorkflow === 'retro' && (
+                {activeCanvasTab === 'retro' && (
                   <div className="grid grid-cols-3 gap-2.5 pt-2 text-[11px] animate-pop-in">
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5">
+                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-50 p-2.5">
                       <div className="font-semibold text-emerald-900">Went Well</div>
-                      <div className="mt-2 rounded bg-white p-2 text-[#17182D] shadow-2xs">Smooth teamwork</div>
+                      <div className="mt-2 rounded bg-white p-2 text-[#17182D] shadow-2xs">
+                        6 browsers synced cleanly
+                      </div>
                     </div>
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
-                      <div className="font-semibold text-amber-900">Improve</div>
-                      <div className="mt-2 rounded bg-white p-2 text-[#17182D] shadow-2xs">Faster onboarding</div>
+                    <div className="rounded-lg border border-amber-500/30 bg-amber-50 p-2.5">
+                      <div className="font-semibold text-amber-900">To Improve</div>
+                      <div className="mt-2 rounded bg-white p-2 text-[#17182D] shadow-2xs">
+                        Test nav labels first
+                      </div>
                     </div>
-                    <div className="rounded-lg border border-sky-200 bg-sky-50 p-2.5">
-                      <div className="font-semibold text-sky-900">Actions</div>
-                      <div className="mt-2 rounded bg-white p-2 text-[#17182D] shadow-2xs">@alex Ship guide</div>
+                    <div className="rounded-lg border border-sky-500/30 bg-sky-50 p-2.5">
+                      <div className="font-semibold text-sky-900">Action Items</div>
+                      <div className="mt-2 rounded bg-white p-2 text-[#17182D] shadow-2xs">
+                        @maya Run Tree Test
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {activeWorkflow === 'research' && (
-                  <div className="flex h-full flex-col justify-center gap-3 animate-pop-in">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-[#E5E7F2] bg-white p-3">
-                        <div className="text-[11px] font-semibold text-[#5146C8]">Card Sorting</div>
-                        <div className="mt-1 text-lg font-bold text-[#17182D]">86% Agreement</div>
-                        <div className="text-[10px] text-[#777A91]">Open, Closed &amp; Hybrid modes</div>
+                {activeCanvasTab === 'research' && (
+                  <div className="grid grid-cols-2 gap-3 pt-3 animate-pop-in">
+                    <div className="rounded-xl border border-[#E5E7F2] bg-white p-3">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5146C8]">
+                        <Layers className="h-3.5 w-3.5" /> Card Sorting
                       </div>
-                      <div className="rounded-xl border border-[#E5E7F2] bg-white p-3">
-                        <div className="text-[11px] font-semibold text-[#249B70]">Tree Testing</div>
-                        <div className="mt-1 text-lg font-bold text-[#17182D]">92% Findability</div>
-                        <div className="text-[10px] text-[#777A91]">Directness &amp; path analytics</div>
-                      </div>
+                      <div className="mt-1 text-base font-bold text-[#17182D]">86% Agreement</div>
+                      <div className="text-[11px] text-[#777A91]">Open, Closed &amp; Hybrid modes</div>
                     </div>
-                    <div className="rounded-xl border border-[#E5E7F2] bg-white px-3 py-2 text-[11px] text-[#777A91]">
-                      Share participant links with one click and export CSV or JSON reports.
+                    <div className="rounded-xl border border-[#E5E7F2] bg-white p-3">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#249B70]">
+                        <BarChart3 className="h-3.5 w-3.5" /> Tree Testing
+                      </div>
+                      <div className="mt-1 text-base font-bold text-[#17182D]">88% Success · 74% Direct</div>
+                      <div className="text-[11px] text-[#777A91]">First Click, Time &amp; Path Analysis</div>
+                    </div>
+                    <div className="col-span-2 rounded-xl border border-[#E5E7F2] bg-white px-3 py-2 text-[11px] text-[#777A91]">
+                      Insert IA trees &amp; Treejack reports directly onto your whiteboard canvas in one click.
                     </div>
                   </div>
                 )}
 
-                {/* Animated Live Cursors */}
-                <div className="animate-cursor-a pointer-events-none absolute left-14 top-12 flex items-center gap-1">
-                  <span className="h-3 w-3 rounded-full bg-[#5146C8] ring-2 ring-white" />
-                  <span className="rounded-md bg-[#5146C8] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-xs">
-                    Maya
-                  </span>
+                {/* Animated Live Remote Cursors (only on whiteboard/diagram/retro tabs) */}
+                {activeCanvasTab !== 'research' && (
+                  <>
+                    <div className="animate-cursor-a pointer-events-none absolute left-10 top-10 flex items-center gap-1">
+                      <span className="h-3 w-3 rounded-full bg-[#5146C8] ring-2 ring-white" />
+                      <span className="rounded-md bg-[#5146C8] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-xs">
+                        Maya (Designer)
+                      </span>
+                    </div>
+                    <div className="animate-cursor-b pointer-events-none absolute right-10 bottom-8 flex items-center gap-1">
+                      <span className="h-3 w-3 rounded-full bg-[#249B70] ring-2 ring-white" />
+                      <span className="rounded-md bg-[#249B70] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-xs">
+                        Liam (Architect)
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Second Animated Screen: Offline-First & Online Auto-Merge */}
+            <div className="mt-4 rounded-2xl border border-[#E5E7F2] bg-white p-4 shadow-md">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7F2] pb-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#17182D]">
+                  <WifiOff className="h-3.5 w-3.5 text-[#5146C8]" />
+                  <span>Offline-First &amp; Online Auto-Merge</span>
                 </div>
-                <div className="animate-cursor-b pointer-events-none absolute right-14 bottom-10 flex items-center gap-1">
-                  <span className="h-3 w-3 rounded-full bg-[#249B70] ring-2 ring-white" />
-                  <span className="rounded-md bg-[#249B70] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-xs">
-                    Liam
-                  </span>
+                <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full bg-[#249B70]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#249B70]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#249B70] animate-pulse" />
+                  IndexedDB → Yjs State Vector Sync
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-[11px]">
+                <div className="rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-2.5">
+                  <div className="font-mono-tech text-[10px] font-bold text-amber-600">1. OFFLINE EDIT</div>
+                  <div className="mt-1 font-medium text-[#17182D]">Saved locally in IndexedDB</div>
+                </div>
+                <div className="rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] p-2.5">
+                  <div className="font-mono-tech text-[10px] font-bold text-[#5146C8]">2. RECONNECT</div>
+                  <div className="mt-1 font-medium text-[#17182D]">WebSocket state-vector diff</div>
+                </div>
+                <div className="rounded-xl border border-[#249B70]/40 bg-emerald-50 p-2.5">
+                  <div className="font-mono-tech text-[10px] font-bold text-[#249B70]">3. AUTO-MERGED</div>
+                  <div className="mt-1 font-medium text-emerald-900">Zero conflicts across 10+ tabs</div>
                 </div>
               </div>
             </div>
@@ -409,71 +512,40 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* Interactive Audience Selector */}
-      <section id="audiences" className="border-t border-[#E5E7F2] bg-white py-14">
-        <div className="mx-auto w-full max-w-[1440px] px-6 lg:px-10">
-          <h2 className="font-editorial text-3xl text-[#17182D]">Built for every mind on your team</h2>
-          <p className="mt-1 text-sm text-[#777A91]">
-            Select your role to see how Mindora adapts to your daily workflow.
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            {AUDIENCE_PROFILES.map((aud) => (
-              <button
-                key={aud.id}
-                onClick={() => setActiveAudience(aud.id)}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                  activeAudience === aud.id
-                    ? 'border-[#5146C8] bg-[#5146C8] text-white shadow-sm'
-                    : 'border-[#E5E7F2] bg-[#F4F5FF] text-[#17182D] hover:border-[#5146C8]/50'
-                }`}
-              >
-                {aud.icon}
-                {aud.label}
-              </button>
-            ))}
-          </div>
-
-          <div key={selectedAudience.id} className="mindora-card mt-6 rounded-2xl p-6 animate-pop-in">
-            <h3 className="text-lg font-semibold text-[#17182D]">{selectedAudience.headline}</h3>
-            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-              {selectedAudience.points.map((pt) => (
-                <div key={pt} className="flex items-start gap-2.5 rounded-xl bg-[#F4F5FF] p-3.5 text-xs text-[#17182D]">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#249B70]" />
-                  <span className="leading-relaxed">{pt}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7-Step Connected Product Flow */}
-      <section id="workflow" className="border-t border-[#E5E7F2] bg-[#F4F5FF] py-14">
-        <div className="mx-auto w-full max-w-[1440px] px-6 lg:px-10">
+      {/* Modern Connected 6-Step Workshop & UX Process */}
+      <section id="workflow" className="border-t border-[#E5E7F2] bg-white py-12">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="font-editorial text-3xl text-[#17182D]">
-                One connected flow: Discover to Improve
+              <span className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#5146C8]">
+                Integrated Workshop &amp; UX Add-Ons
+              </span>
+              <h2 className="font-editorial mt-1 flex items-center gap-2 text-2xl sm:text-3xl text-[#17182D]">
+                <Layers className="h-5 w-5 text-[#5146C8]" />
+                <span>From Discovery to Validated Design on One Platform</span>
               </h2>
-              <p className="mt-1 text-sm text-[#777A91]">
-                Every stage shares the same workspace, permissions, and live collaboration engine.
-              </p>
             </div>
-            <span className="rounded-full border border-[#E5E7F2] bg-white px-3 py-1 text-[11px] font-semibold text-[#777A91]">
-              7-Stage UX &amp; Product Lifecycle
+            <span className="rounded-full border border-[#E5E7F2] bg-[#F4F5FF] px-3 py-1 text-[11px] font-semibold text-[#777A91]">
+              6-Step Connected Workflow
             </span>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7">
-            {WORKFLOW_STEPS.map((item, idx) => (
+          <div className="relative mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            {UX_STEPS.map((item, idx) => (
               <div
                 key={item.step}
-                style={{ animationDelay: `${idx * 45}ms` }}
-                className="mindora-card animate-fade-up rounded-2xl p-4"
+                style={{ animationDelay: `${idx * 50}ms` }}
+                className="group relative animate-fade-up rounded-2xl border border-[#E5E7F2] bg-[#F4F5FF]/60 p-4 transition hover:-translate-y-0.5 hover:border-[#5146C8] hover:bg-white hover:shadow-sm"
               >
-                <span className="font-mono-tech text-[11px] font-bold text-[#5146C8]">{item.step}</span>
-                <h3 className="mt-1.5 text-sm font-semibold text-[#17182D]">{item.label}</h3>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#5146C8] text-[11px] font-bold text-white">
+                    {item.step}
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#249B70]">{item.tag}</span>
+                </div>
+                <h3 className="mt-3 text-sm font-semibold text-[#17182D] group-hover:text-[#5146C8]">
+                  {item.title}
+                </h3>
                 <p className="mt-1 text-[11px] leading-relaxed text-[#777A91]">{item.desc}</p>
               </div>
             ))}
@@ -481,48 +553,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* Capabilities Grid */}
-      <section id="capabilities" className="border-t border-[#E5E7F2] bg-white py-14">
-        <div className="mx-auto w-full max-w-[1440px] px-6 lg:px-10">
-          <h2 className="font-editorial text-3xl text-[#17182D]">How Mindora is different</h2>
-          <p className="mt-1 text-sm text-[#777A91]">
-            Instead of juggling separate whiteboard, diagramming, and UX research tools, Mindora unites them—100% free.
-          </p>
+      {/* Architecture & Scale Pillars */}
+      <section id="architecture" className="border-t border-[#E5E7F2] bg-[#F4F5FF] py-12">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6">
+          <div className="max-w-2xl">
+            <span className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#249B70]">
+              Engineered for Multi-Team Scale
+            </span>
+            <h2 className="font-editorial mt-1 flex items-center gap-2 text-2xl sm:text-3xl text-[#17182D]">
+              <Cpu className="h-5 w-5 text-[#249B70]" />
+              <span>Realtime CRDT Sync, Persistence &amp; AI Architecture</span>
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-[#777A91]">
+              Built with a dedicated 2D canvas client, WebSocket CRDT sync server, PostgreSQL snapshot compaction, Redis pub/sub, and an async AI worker.
+            </p>
+          </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              {
-                icon: <Users className="h-4 w-4 text-[#5146C8]" />,
-                title: 'Multiplayer Infinite Canvas',
-                desc: '10+ concurrent editors draw, move, and resize sticky notes, shapes, connectors, and frames with per-user Undo/Redo.',
-              },
-              {
-                icon: <WifiOff className="h-4 w-4 text-[#249B70]" />,
-                title: 'Offline-First Auto-Merge',
-                desc: 'Keep working even without internet. Your edits merge cleanly without conflicts the moment you reconnect.',
-              },
-              {
-                icon: <Sparkles className="h-4 w-4 text-[#5146C8]" />,
-                title: 'Undoable AI Facilitator',
-                desc: 'Cluster sticky notes into labelled themes, turn text into editable diagrams, summarize boards, and critique designs.',
-              },
-              {
-                icon: <Compass className="h-4 w-4 text-[#249B70]" />,
-                title: 'Built-in UX Research Studio',
-                desc: 'Run Open/Closed/Hybrid Card Sorting & Tree Testing with shareable participant links and instant analytics.',
-              },
-              {
-                icon: <CalendarCheck className="h-4 w-4 text-[#5146C8]" />,
-                title: 'Personal To-Do & Reminders',
-                desc: 'Schedule follow-ups, keep private research notes, and receive automatic in-app reminders right on your dashboard.',
-              },
-              {
-                icon: <MessageSquare className="h-4 w-4 text-[#249B70]" />,
-                title: 'Threads, @Mentions & Export',
-                desc: 'Pin comments to objects, notify teammates with @mentions, restore version history, and export PNG, SVG, or PDF.',
-              },
-            ].map((card) => (
-              <div key={card.title} className="mindora-card rounded-2xl p-5">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {ARCHITECTURE_PILLARS.map((card) => (
+              <div
+                key={card.title}
+                className="rounded-2xl border border-[#E5E7F2] bg-white p-5 transition hover:border-[#5146C8]/50 hover:shadow-xs"
+              >
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7F2] bg-[#F4F5FF]">
                   {card.icon}
                 </div>
@@ -534,164 +586,263 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* Roles & Access Control Explained */}
-      <section id="roles" className="border-t border-[#E5E7F2] bg-[#F4F5FF] py-14">
-        <div className="mx-auto w-full max-w-7xl px-6 lg:px-10">
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Server-Enforced Role-Based Access */}
+      <section id="roles" className="border-t border-[#E5E7F2] bg-white py-12">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6">
+          <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[#249B70]" />
-            <h2 className="font-editorial text-3xl text-[#17182D]">Who defines roles &amp; permissions?</h2>
+            <h2 className="font-editorial text-2xl sm:text-3xl text-[#17182D]">
+              Server-Enforced Roles &amp; Share Links
+            </h2>
           </div>
-          <p className="mt-1 max-w-2xl text-sm text-[#777A91]">
-            When you create a workspace or board, you are automatically its <strong>Owner</strong>. You define who
-            gets <strong>Editor</strong>, <strong>Commenter</strong>, or <strong>Viewer</strong> access by generating
-            role-scoped Share Links inside the board.
-          </p>
-
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {ROLE_CARDS.map((item) => (
-              <div key={item.role} className="mindora-card rounded-2xl p-5">
-                <span className={`inline-block rounded-lg px-2.5 py-1 text-xs font-bold ${item.badge}`}>
+              <div key={item.role} className="rounded-2xl border border-[#E5E7F2] bg-[#F4F5FF]/50 p-4">
+                <span className={`inline-block rounded-lg px-2.5 py-0.5 text-xs font-bold ${item.badge}`}>
                   {item.role}
                 </span>
-                <p className="mt-3 text-[11px] font-semibold text-[#17182D]">{item.who}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#777A91]">{item.perms}</p>
+                <p className="mt-2.5 text-[11px] font-semibold text-[#17182D]">{item.who}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#777A91]">{item.perms}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA Footer Strip */}
-      <section className="border-t border-[#E5E7F2] bg-white py-10">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-6 lg:px-10">
-          <div className="flex items-center gap-2.5 text-xs font-medium text-[#777A91]">
-            <Layers className="h-4 w-4 text-[#5146C8]" />
-            <span>Infinite Whiteboard · AI Facilitator · UX Research Studio · Personal Tasks &amp; Reminders</span>
+      {/* Creative Contact & Workshop Launch Section */}
+      <section className="relative overflow-hidden border-t border-[#E5E7F2] bg-[#F4F5FF] py-10">
+        <div className="pointer-events-none absolute -bottom-16 -left-16 h-64 w-64 rounded-full bg-[#5146C8]/15 blur-3xl animate-ambient" />
+        <div
+          className="pointer-events-none absolute -top-16 -right-16 h-64 w-64 rounded-full bg-[#249B70]/15 blur-3xl animate-ambient"
+          style={{ animationDelay: '2.5s' }}
+        />
+        <div className="relative mx-auto w-full max-w-[1440px] px-4 sm:px-6">
+          <div className="grid grid-cols-1 gap-6 rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-sm lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-6 space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E8E9FF] px-3 py-1 text-[11px] font-semibold text-[#5146C8]">
+                <Mail className="h-3.5 w-3.5" />
+                Connect &amp; Team Onboarding
+              </div>
+              <h2 className="font-editorial text-2xl sm:text-3xl text-[#17182D]">
+                Ready to run your next 10+ person workshop?
+              </h2>
+              <p className="text-xs leading-relaxed text-[#777A91]">
+                Try the interactive no-login whiteboard sandbox right now, or drop us a quick note for team onboarding, architecture walkthroughs, or feedback.
+              </p>
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                <button
+                  onClick={() => setDemoOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#5146C8]/40 bg-[#F4F5FF] px-4 py-2 text-xs font-semibold text-[#5146C8] hover:bg-[#E8E9FF]"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  Open Interactive Demo
+                </button>
+                <button
+                  onClick={() => openAuth('register')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4439B0]"
+                >
+                  Create Free Workspace
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!contactEmail.trim() || !contactMsg.trim()) return;
+                setContactSent(true);
+                setContactEmail('');
+                setContactMsg('');
+              }}
+              className="lg:col-span-6 space-y-2.5 rounded-xl border border-[#E5E7F2] bg-[#F4F5FF]/70 p-4 text-xs"
+            >
+              <div className="flex items-center justify-between font-semibold text-[#17182D]">
+                <span>Quick Contact / Feedback</span>
+                {contactSent && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#249B70]">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Note received!
+                  </span>
+                )}
+              </div>
+              <input
+                type="email"
+                required
+                value={contactEmail}
+                onChange={(e) => {
+                  setContactSent(false);
+                  setContactEmail(e.target.value);
+                }}
+                placeholder="Your work email (e.g., team@company.com)"
+                className="h-9 w-full rounded-xl border border-[#E5E7F2] bg-white px-3 text-xs outline-none focus:border-[#5146C8]"
+              />
+              <div className="flex gap-2">
+                <input
+                  required
+                  value={contactMsg}
+                  onChange={(e) => {
+                    setContactSent(false);
+                    setContactMsg(e.target.value);
+                  }}
+                  placeholder="Tell us about your team or workshop goals..."
+                  className="h-9 flex-1 rounded-xl border border-[#E5E7F2] bg-white px-3 text-xs outline-none focus:border-[#5146C8]"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#17182D] px-4 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  Send
+                </button>
+              </div>
+            </form>
           </div>
-          <button
-            onClick={() => openAuth('register')}
-            className="mindora-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
-          >
-            Launch Mindora Studio
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
         </div>
       </section>
 
-      {/* Auth Modal */}
-      {authModalOpen && (
-        <div
-          onClick={() => setAuthModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-[#E5E7F2] bg-white p-7 shadow-2xl animate-pop-in"
-          >
-            <div className="flex items-center justify-between">
-              <MindoraLogo size="sm" />
-              <button
-                onClick={() => setAuthModalOpen(false)}
-                aria-label="Close authentication modal"
-                className="rounded-lg p-1 text-[#777A91] transition hover:bg-[#E8E9FF]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <h2 className="mt-3 text-lg font-semibold text-[#17182D]">
-              {authMode === 'login' ? 'Sign in to your studio' : 'Create your studio account'}
-            </h2>
-            <p className="mt-1 text-xs text-[#777A91]">
-              {authMode === 'login'
-                ? 'Access your workspaces, boards, research studies, and tasks.'
-                : 'Start collaborating in seconds. Password min 8 characters.'}
-            </p>
-
-            <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-              {authMode === 'register' && (
-                <div>
-                  <label className="block text-xs font-medium text-[#17182D]">Full name</label>
-                  <input
-                    autoFocus
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 text-sm outline-none transition focus:border-[#5146C8] focus:bg-white focus:ring-2 focus:ring-[#5146C8]/15"
-                    placeholder="Alex Rivera"
-                  />
-                </div>
-              )}
-              <div>
-                <label className="block text-xs font-medium text-[#17182D]">Work email</label>
-                <input
-                  autoFocus={authMode === 'login'}
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 text-sm outline-none transition focus:border-[#5146C8] focus:bg-white focus:ring-2 focus:ring-[#5146C8]/15"
-                  placeholder="alex@company.com"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#17182D]">Password</label>
-                <div className="relative mt-1">
-                  <input
-                    required
-                    minLength={authMode === 'register' ? 8 : 1}
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 pr-10 text-sm outline-none transition focus:border-[#5146C8] focus:bg-white focus:ring-2 focus:ring-[#5146C8]/15"
-                    placeholder="••••••••"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#777A91] hover:text-[#17182D]"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-              {error && (
-                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                  {error}
-                </p>
-              )}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="mindora-btn-primary h-10 w-full rounded-xl text-sm font-semibold disabled:opacity-50"
-              >
-                {submitting
-                  ? 'Please wait...'
-                  : authMode === 'login'
-                    ? 'Sign in'
-                    : 'Create account'}
-              </button>
-            </form>
-
-            <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#777A91]">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#249B70]" />
-              <span>Free forever · No credit card required</span>
-            </div>
-
-            <button
-              onClick={() => {
-                setError(null);
-                setAuthMode(authMode === 'login' ? 'register' : 'login');
-              }}
-              className="mt-3 w-full text-center text-xs font-medium text-[#777A91] hover:text-[#17182D]"
-            >
-              {authMode === 'login'
-                ? 'New to Mindora? Create an account'
-                : 'Already have an account? Sign in'}
-            </button>
+      {/* Compact CTA Footer */}
+      <footer className="border-t border-[#E5E7F2] bg-white py-5">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-2 text-xs text-[#777A91]">
+            <Frame className="h-4 w-4 text-[#5146C8]" />
+            <span>Mindora Studio · Realtime Collaborative Whiteboard, AI Facilitator &amp; UX Research</span>
           </div>
+          <button
+            onClick={() => openAuth('register')}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#5146C8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4439B0]"
+          >
+            Launch Whiteboard
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
+      </footer>
+
+      {demoOpen && (
+        <DemoWhiteboardModal
+          darkMode={darkMode}
+          onToggleDarkMode={onToggleDarkMode}
+          onSignUp={() => openAuth('register')}
+          onClose={() => setDemoOpen(false)}
+        />
       )}
+
+      {/* Portaled Auth Modal */}
+      {authModalOpen &&
+        createPortal(
+          <div
+            onClick={() => setAuthModalOpen(false)}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-2xl animate-pop-in"
+            >
+              <div className="flex items-center justify-between">
+                <MindoraLogo size="sm" />
+                <button
+                  onClick={() => setAuthModalOpen(false)}
+                  aria-label="Close authentication modal"
+                  className="rounded-lg p-1 text-[#777A91] transition hover:bg-[#E8E9FF]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <h2 className="mt-3 text-lg font-semibold text-[#17182D]">
+                {authMode === 'login' ? 'Sign in to your studio' : 'Create your studio account'}
+              </h2>
+              <p className="mt-1 text-xs text-[#777A91]">
+                {authMode === 'login'
+                  ? 'Access your workspaces, whiteboards, research studies, and tasks.'
+                  : 'Start collaborating in seconds. Password min 8 characters.'}
+              </p>
+
+              <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+                {authMode === 'register' && (
+                  <div>
+                    <label className="block text-xs font-medium text-[#17182D]">Full name</label>
+                    <input
+                      autoFocus
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="mt-1 h-10 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 text-sm outline-none transition focus:border-[#5146C8] focus:bg-white"
+                      placeholder="Alex Rivera"
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs font-medium text-[#17182D]">Work email</label>
+                  <input
+                    autoFocus={authMode === 'login'}
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="mt-1 h-10 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 text-sm outline-none transition focus:border-[#5146C8] focus:bg-white"
+                    placeholder="alex@company.com"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#17182D]">Password</label>
+                  <div className="relative mt-1">
+                    <input
+                      required
+                      minLength={authMode === 'register' ? 8 : 1}
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#E5E7F2] bg-[#F4F5FF] px-3.5 pr-10 text-sm outline-none transition focus:border-[#5146C8] focus:bg-white"
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#777A91] hover:text-[#17182D]"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+                {error && (
+                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="h-10 w-full rounded-xl bg-[#5146C8] text-sm font-semibold text-white transition hover:bg-[#4439B0] disabled:opacity-50"
+                >
+                  {submitting
+                    ? 'Please wait...'
+                    : authMode === 'login'
+                      ? 'Sign in'
+                      : 'Create account'}
+                </button>
+              </form>
+
+              <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#777A91]">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#249B70]" />
+                <span>Free forever · No credit card required</span>
+              </div>
+
+              <button
+                onClick={() => {
+                  setError(null);
+                  setAuthMode(authMode === 'login' ? 'register' : 'login');
+                }}
+                className="mt-3 w-full text-center text-xs font-medium text-[#777A91] hover:text-[#17182D]"
+              >
+                {authMode === 'login'
+                  ? 'New to Mindora? Create an account'
+                  : 'Already have an account? Sign in'}
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

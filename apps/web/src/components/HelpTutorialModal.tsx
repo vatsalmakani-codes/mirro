@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen,
   ChevronLeft,
@@ -95,8 +96,13 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
       f.a.toLowerCase().includes(faqQuery.toLowerCase())
   );
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="w-full max-w-xl rounded-2xl border border-[#E5E7F2] bg-white p-6 shadow-xl">
         <div className="flex items-center justify-between border-b border-[#E5E7F2] pb-3">
           <div className="flex items-center gap-2">
@@ -240,6 +246,7 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

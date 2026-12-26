@@ -143,14 +143,16 @@ export const ProductGuide: React.FC<ProductGuideProps> = ({
         <button
           onClick={() => setOpen(true)}
           aria-label="Open Mindora Assistant"
-          className="studio-panel animate-bot-bob group inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-xs font-semibold text-[#17182D] shadow-lg transition hover:border-[#5146C8] hover:shadow-xl"
+          className="studio-panel group flex h-11 items-center gap-0 rounded-full p-1.5 text-xs font-semibold text-[#17182D] shadow-lg transition-all duration-300 hover:gap-2 hover:pr-3.5 hover:border-[#5146C8] hover:shadow-xl"
         >
-          <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#8585F5] to-[#8585F5] text-white">
-            <Bot className="h-3.5 w-3.5" />
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#249B70] ring-2 ring-white" />
+          <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5146C8] to-[#8585F5] text-white transition-transform duration-300 group-hover:scale-105">
+            <Bot className="h-4 w-4 animate-bot-bob" />
+            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#249B70] ring-2 ring-white" />
           </span>
-          <span>Mindora Assistant</span>
-          <Sparkles className="h-3.5 w-3.5 text-[#5146C8] transition group-hover:rotate-12" />
+          <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 group-hover:max-w-[160px] group-hover:opacity-100">
+            Mindora Assistant
+          </span>
+          <Sparkles className="h-0 w-0 overflow-hidden text-[#5146C8] opacity-0 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:opacity-100 group-hover:rotate-12" />
         </button>
       ) : (
         <div className="studio-panel flex w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-[#E5E7F2] bg-white shadow-2xl animate-pop-in">

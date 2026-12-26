@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BellRing, Calendar, CheckCircle2, Circle, Plus, StickyNote, Trash2 } from 'lucide-react';
+import { BellRing, Calendar, Check, CheckCircle2, Circle, Edit3, Plus, StickyNote, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import { ConfirmDialog } from './MindoraDialog';
 import { MindoraSelect, SearchInput } from './ui';
@@ -31,11 +31,44 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
   const [search, setSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
+
+  const saveInlineEdit = async (todo: UserTodo) => {
+    const trimmed = editingTitle.trim();
+    if (!trimmed || trimmed === todo.title) {
+      setEditingTaskId(null);
+      return;
+    }
+    setTodos((prev) => {
+      const next = prev.map((x) => (x.id === todo.id ? { ...x, title: trimmed } : x));
+      localStorage.setItem('mindora_todos_cache', JSON.stringify(next));
+      return next;
+    });
+    setEditingTaskId(null);
+    if (!todo.id.startsWith('local-')) {
+      await apiFetch(`/api/todos/${todo.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ title: trimmed }),
+      }).catch(() => {});
+    }
+    onNotify('Task updated', 'Your changes were saved.', 'success');
+  };
 
   useEffect(() => {
     apiFetch<{ todos: UserTodo[] }>('/api/todos')
-      .then((res) => setTodos(res.todos))
-      .catch(() => onNotify('Unable to load tasks', 'Check your connection and try again.', 'error'))
+      .then((res) => {
+        setTodos(res.todos);
+        localStorage.setItem('mindora_todos_cache', JSON.stringify(res.todos));
+      })
+      .catch(() => {
+        try {
+          const cached = JSON.parse(localStorage.getItem('mindora_todos_cache') || '[]') as UserTodo[];
+          setTodos(cached);
+        } catch {
+          setTodos([]);
+        }
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -80,8 +113,28 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
       setDueLocal('');
       setPriority('medium');
       onNotify('Task saved', dueAt ? 'Scheduled reminder is active.' : 'Added to your personal list.', 'success');
-    } catch (err) {
-      onNotify('Could not create task', (err as Error).message, 'error');
+    } catch {
+      const localTodo: UserTodo = {
+        id: `local-${Date.now()}`,
+        title: title.trim(),
+        notes: notes.trim(),
+        due_at: dueLocal ? new Date(dueLocal).toISOString() : null,
+        priority,
+        completed: false,
+        reminded: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      setTodos((prev) => {
+        const next = [localTodo, ...prev];
+        localStorage.setItem('mindora_todos_cache', JSON.stringify(next));
+        return next;
+      });
+      setTitle('');
+      setNotes('');
+      setDueLocal('');
+      setPriority('medium');
+      onNotify('Saved locally (Offline)', 'Task cached in your browser.', 'info');
     } finally {
       setSubmitting(false);
     }
@@ -251,14 +304,49 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
                 {t.completed ? <CheckCircle2 className="h-5 w-5 text-[#249B70]" /> : <Circle className="h-5 w-5" />}
               </button>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`text-sm font-semibold text-[#17182D] ${t.completed ? 'line-through' : ''}`}>
-                    {t.title}
-                  </span>
-                  <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${priorityBadge[t.priority]}`}>
-                    {t.priority}
-                  </span>
-                </div>
+                {editingTaskId === t.id ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void saveInlineEdit(t);
+                    }}
+                    className="flex items-center gap-1.5"
+                  >
+                    <input
+                      autoFocus
+                      value={editingTitle}
+                      onChange={(e) => setEditingTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') setEditingTaskId(null);
+                      }}
+                      className="h-8 flex-1 rounded-lg border border-[#5146C8] bg-white px-2.5 text-xs outline-none"
+                    />
+                    <button
+                      type="submit"
+                      aria-label="Save task"
+                      className="rounded-lg bg-[#5146C8] p-1.5 text-white hover:bg-[#4439B0]"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Cancel edit"
+                      onClick={() => setEditingTaskId(null)}
+                      className="rounded-lg p-1.5 text-[#777A91] hover:bg-[#E8E9FF]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </form>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`text-sm font-semibold text-[#17182D] ${t.completed ? 'line-through' : ''}`}>
+                      {t.title}
+                    </span>
+                    <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${priorityBadge[t.priority]}`}>
+                      {t.priority}
+                    </span>
+                  </div>
+                )}
                 {t.notes && <p className="mt-1 text-xs leading-relaxed text-[#777A91]">{t.notes}</p>}
                 {t.due_at && (
                   <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#F4F5FF] px-2 py-1 text-[11px] font-medium text-[#777A91]">
@@ -267,13 +355,28 @@ export const TodoSchedulePanel: React.FC<TodoSchedulePanelProps> = ({ onNotify }
                   </div>
                 )}
               </div>
-              <button
-                onClick={() => setDeleteId(t.id)}
-                aria-label="Delete task"
-                className="rounded-lg p-1.5 text-[#777A91] transition hover:bg-rose-50 hover:text-rose-700"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-1">
+                {!t.completed && editingTaskId !== t.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingTaskId(t.id);
+                      setEditingTitle(t.title);
+                    }}
+                    aria-label="Edit task"
+                    className="rounded-lg p-1.5 text-[#777A91] transition hover:bg-[#E8E9FF] hover:text-[#17182D]"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setDeleteId(t.id)}
+                  aria-label="Delete task"
+                  className="rounded-lg p-1.5 text-[#777A91] transition hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>

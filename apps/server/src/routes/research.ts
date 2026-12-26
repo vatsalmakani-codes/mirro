@@ -16,6 +16,24 @@ const createStudySchema = z.object({
   config: z.record(z.string(), z.unknown()).default({}),
 });
 
+interface StudyTreeNode {
+  id: string;
+  label: string;
+  children?: StudyTreeNode[];
+}
+
+function buildTreeLabelMap(
+  node: StudyTreeNode | undefined,
+  map: Record<string, string> = {}
+): Record<string, string> {
+  if (!node) return map;
+  map[node.id] = node.label;
+  for (const child of node.children ?? []) {
+    buildTreeLabelMap(child, map);
+  }
+  return map;
+}
+
 interface StudyRow {
   id: string;
   workspace_id: string;
@@ -29,7 +47,7 @@ interface StudyRow {
   config: {
     cards?: Array<{ id: string; label: string }>;
     categories?: string[];
-    tree?: { id: string; label: string; children?: unknown[] };
+    tree?: StudyTreeNode;
     tasks?: Array<{ id: string; prompt: string; correctNodeId: string }>;
   };
   share_token: string;
@@ -90,6 +108,57 @@ export async function researchRoutes(app: FastifyInstance): Promise<void> {
     );
     return reply.code(201).send({ study: res.rows[0] });
   });
+
+  // Update study (improve IA tree, tasks, title, status)
+  app.patch<{ Params: { studyId: string } }>(
+    '/api/research/studies/:studyId',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const parsedId = uuidSchema.safeParse(request.params.studyId);
+      if (!parsedId.success) return reply.code(400).send({ error: 'Invalid study ID' });
+      const patchSchema = z.object({
+        title: z.string().trim().min(2).max(200).optional(),
+        description: z.string().max(2000).optional(),
+        instructions: z.string().max(2000).optional(),
+        status: z.enum(['draft', 'active', 'closed']).optional(),
+        config: z.record(z.string(), z.unknown()).optional(),
+      });
+      const parsed = patchSchema.safeParse(request.body ?? {});
+      if (!parsed.success) {
+        return reply.code(400).send({ error: parsed.error.issues[0]?.message || 'Invalid update' });
+      }
+      const existing = await pool.query<StudyRow>(
+        `SELECT s.* FROM research_studies s
+         JOIN workspace_members wm ON wm.workspace_id = s.workspace_id
+         WHERE s.id = $1 AND wm.user_id = $2`,
+        [parsedId.data, request.user.id]
+      );
+      const study = existing.rows[0];
+      if (!study) return reply.code(404).send({ error: 'Study not found' });
+
+      const d = parsed.data;
+      const upd = await pool.query(
+        `UPDATE research_studies
+         SET title = COALESCE($1, title),
+             description = COALESCE($2, description),
+             instructions = COALESCE($3, instructions),
+             status = COALESCE($4, status),
+             config = COALESCE($5::jsonb, config),
+             updated_at = NOW()
+         WHERE id = $6
+         RETURNING *, (SELECT COUNT(*)::int FROM research_responses r WHERE r.study_id = $6) AS response_count`,
+        [
+          d.title ?? null,
+          d.description ?? null,
+          d.instructions ?? null,
+          d.status ?? null,
+          d.config ? JSON.stringify(d.config) : null,
+          study.id,
+        ]
+      );
+      return { study: upd.rows[0] };
+    }
+  );
 
   // Delete a study (creator/workspace member)
   app.delete<{ Params: { studyId: string } }>(
@@ -213,6 +282,7 @@ export async function researchRoutes(app: FastifyInstance): Promise<void> {
 
       // Tree Testing Analytics
       const tasks = study.config.tasks ?? [];
+      const labelMap = buildTreeLabelMap(study.config.tree);
       const taskMetrics = tasks.map((task) => {
         let validAttempts = 0;
         let successCount = 0;
@@ -225,6 +295,7 @@ export async function researchRoutes(app: FastifyInstance): Promise<void> {
           const taskResults = (r.answers.taskResults ?? []) as Array<{
             taskId: string;
             pickedNodeId: string;
+            firstClickNodeId?: string;
             path: string[];
             backtracks: number;
             elapsedMs: number;
@@ -238,9 +309,10 @@ export async function researchRoutes(app: FastifyInstance): Promise<void> {
             successCount += 1;
             if ((attempt.backtracks ?? 0) === 0) directSuccessCount += 1;
           }
-          const first = attempt.path?.[1] ?? attempt.pickedNodeId;
+          const first = attempt.firstClickNodeId ?? attempt.path?.[1] ?? attempt.pickedNodeId;
           if (first) firstClicks[first] = (firstClicks[first] ?? 0) + 1;
-          const pathStr = (attempt.path ?? []).join(' → ');
+          const pathLabels = (attempt.path ?? []).map((id) => labelMap[id] ?? id);
+          const pathStr = pathLabels.join(' → ');
           if (pathStr) pathCounts[pathStr] = (pathCounts[pathStr] ?? 0) + 1;
         }
 
@@ -255,16 +327,24 @@ export async function researchRoutes(app: FastifyInstance): Promise<void> {
         return {
           taskId: task.id,
           prompt: task.prompt,
+          expectedLabel: labelMap[task.correctNodeId] ?? task.correctNodeId,
           validAttempts,
           successRate,
           failureRate,
           directSuccessRate,
           indirectSuccessRate,
           avgTimeMs,
-          firstClickDistribution: firstClicks,
+          firstClickDistribution: Object.entries(firstClicks)
+            .sort((a, b) => b[1] - a[1])
+            .map(([nodeId, count]) => ({
+              nodeId,
+              label: labelMap[nodeId] ?? nodeId,
+              count,
+              pct: validAttempts > 0 ? Math.round((count / validAttempts) * 100) : 0,
+            })),
           commonPaths: Object.entries(pathCounts)
             .sort((a, b) => b[1] - a[1])
-            .slice(0, 5)
+            .slice(0, 6)
             .map(([path, count]) => ({ path, count })),
         };
       });

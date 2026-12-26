@@ -14,6 +14,7 @@ interface MindoraSelectProps<T extends string = string> {
   ariaLabel?: string;
   className?: string;
   size?: 'sm' | 'md';
+  align?: 'left' | 'right';
 }
 
 export function MindoraSelect<T extends string = string>({
@@ -23,6 +24,7 @@ export function MindoraSelect<T extends string = string>({
   ariaLabel,
   className = '',
   size = 'md',
+  align = 'left',
 }: MindoraSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -44,7 +46,7 @@ export function MindoraSelect<T extends string = string>({
   }, [open]);
 
   const selected = options.find((o) => o.value === value) ?? options[0];
-  const heightCls = size === 'sm' ? 'h-8 px-2.5 text-[11px]' : 'h-10 px-3 text-xs';
+  const heightCls = size === 'sm' ? 'h-8 px-2 text-[11px]' : 'h-9 px-2.5 text-xs';
 
   return (
     <div ref={ref} className={`relative ${className}`}>
@@ -65,7 +67,9 @@ export function MindoraSelect<T extends string = string>({
       {open && (
         <div
           role="listbox"
-          className="studio-panel absolute left-0 right-0 top-[calc(100%+4px)] z-50 min-w-[140px] rounded-[10px] p-1 animate-pop-in"
+          className={`studio-panel absolute ${
+            align === 'right' ? 'right-0' : 'left-0'
+          } top-[calc(100%+4px)] z-[80] max-h-60 min-w-[160px] max-w-[280px] overflow-y-auto rounded-[10px] p-1 animate-pop-in`}
         >
           {options.map((opt) => (
             <button
@@ -161,7 +165,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-10 w-full rounded-[10px] border border-[#E5E7F2] bg-white pl-8 pr-8 text-xs text-[#17182D] outline-none transition focus:border-[#5146C8] focus:ring-2 focus:ring-[#5146C8]/15"
+      className="h-9 w-full rounded-[10px] border border-[#E5E7F2] bg-white pl-8 pr-7 text-xs text-[#17182D] outline-none transition focus:border-[#5146C8] focus:ring-2 focus:ring-[#5146C8]/15"
     />
     {value && (
       <button
@@ -175,3 +179,51 @@ export const SearchInput: React.FC<SearchInputProps> = ({
     )}
   </div>
 );
+
+interface TooltipProps {
+  label?: string;
+  content?: string;
+  shortcut?: string;
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  side?: 'top' | 'bottom' | 'left' | 'right';
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const Tooltip: React.FC<TooltipProps> = ({
+  label,
+  content,
+  shortcut,
+  position,
+  side,
+  children,
+  className = '',
+}) => {
+  const text = content ?? label ?? '';
+  const dir = side ?? position ?? 'top';
+  const posCls =
+    dir === 'bottom'
+      ? 'top-[calc(100%+6px)] left-1/2 -translate-x-1/2'
+      : dir === 'left'
+        ? 'right-[calc(100%+8px)] top-1/2 -translate-y-1/2'
+        : dir === 'right'
+          ? 'left-[calc(100%+8px)] top-1/2 -translate-y-1/2'
+          : 'bottom-[calc(100%+6px)] left-1/2 -translate-x-1/2';
+
+  return (
+    <div className={`group/tip relative inline-flex ${className}`}>
+      {children}
+      <div
+        role="tooltip"
+        className={`pointer-events-none absolute ${posCls} z-[120] flex whitespace-nowrap rounded-lg bg-[#0F172A] px-2.5 py-1 text-[11px] font-medium text-white opacity-0 scale-95 shadow-lg ring-1 ring-white/10 transition-all duration-150 group-hover/tip:opacity-100 group-hover/tip:scale-100 group-focus-within/tip:opacity-100 group-focus-within/tip:scale-100 items-center gap-1.5`}
+      >
+        <span>{text}</span>
+        {shortcut && (
+          <kbd className="font-mono-tech rounded bg-white/15 px-1 py-0.5 text-[9px] text-white/90">
+            {shortcut}
+          </kbd>
+        )}
+      </div>
+    </div>
+  );
+};
