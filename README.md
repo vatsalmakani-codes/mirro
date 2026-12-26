@@ -1,6 +1,11 @@
 # Mindora
 
-Mindora is a realtime collaborative infinite-canvas whiteboard with offline-first CRDT synchronization, server-enforced role-based access control, an async AI facilitator, and a Postgres-backed UX Research Studio (Card Sorting & Tree Testing).
+[![CI](https://github.com/vatsalmakani-codes/mindora/actions/workflows/ci.yml/badge.svg)](https://github.com/vatsalmakani-codes/mindora/actions/workflows/ci.yml)
+
+**Live App:** [https://mindora-vert.vercel.app/](https://mindora-vert.vercel.app/)  
+**Repository:** [https://github.com/vatsalmakani-codes/mindora](https://github.com/vatsalmakani-codes/mindora)
+
+Mindora is a realtime collaborative infinite-canvas whiteboard with offline-first CRDT synchronization, server-enforced role-based access control, an async AI facilitator, a Postgres-backed UX Research Studio (Card Sorting & Tree Testing), and personal task scheduling.
 
 ## Architecture
 
