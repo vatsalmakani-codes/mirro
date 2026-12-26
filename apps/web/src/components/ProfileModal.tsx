@@ -52,7 +52,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         }),
       });
       onUpdated(res.user);
-      onNotify('Your profile has been updated.', 'All changes saved to PostgreSQL.');
+      onNotify('Your profile has been updated.', 'All changes have been saved to your account.');
       onClose();
     } catch (err) {
       setError((err as Error).message);
