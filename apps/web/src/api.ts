@@ -34,7 +34,7 @@ export async function apiFetch<T>(
     });
   } catch {
     throw new Error(
-      'Unable to reach Mirro right now. Please check your connection and try again.'
+      'Unable to reach Mindora right now. Please check your connection and try again.'
     );
   }
 

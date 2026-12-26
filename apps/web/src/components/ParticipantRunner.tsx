@@ -140,7 +140,7 @@ export const ParticipantRunner: React.FC<{ shareToken: string }> = ({ shareToken
     <div className="min-h-screen bg-[#F6F4EF] px-4 py-8">
       <div className="mx-auto max-w-3xl space-y-5">
         <header className="rounded-2xl border border-[#E2DFD7] bg-white p-6">
-          <div className="font-editorial text-xl text-[#D94E28]">Mirro Research</div>
+          <div className="font-editorial text-xl text-[#D94E28]">Mindora Research</div>
           <h1 className="mt-1 text-xl font-semibold text-[#161618]">{study.title}</h1>
           <p className="mt-1 text-xs text-[#65635D]">
             {study.instructions || 'Complete the task below. Your responses help improve navigation.'}

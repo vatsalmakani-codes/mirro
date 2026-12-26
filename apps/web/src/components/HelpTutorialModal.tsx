@@ -101,7 +101,7 @@ export const HelpTutorialModal: React.FC<HelpTutorialModalProps> = ({ onClose })
         <div className="flex items-center justify-between border-b border-[#E2DFD7] pb-3">
           <div className="flex items-center gap-2">
             <HelpCircle className="h-5 w-5 text-[#D94E28]" />
-            <h2 className="font-editorial text-2xl text-[#161618]">Mirro Guide & Help</h2>
+            <h2 className="font-editorial text-2xl text-[#161618]">Mindora Guide & Help</h2>
           </div>
           <button
             onClick={onClose}

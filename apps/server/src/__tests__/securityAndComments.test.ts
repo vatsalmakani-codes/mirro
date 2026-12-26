@@ -154,4 +154,55 @@ describe('Security, Validation, Comments & Notifications', () => {
     expect(joinRes.statusCode).toBe(200);
     expect(joinRes.json<{ role: string }>().role).toBe('editor');
   });
+
+  it('persists profile edits and password changes in PostgreSQL', async () => {
+    const uniqueEmail = `profile-${Date.now()}@mindora.dev`;
+    const regRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: { email: uniqueEmail, name: 'Initial Name', password: 'Password123!' },
+    });
+    expect(regRes.statusCode).toBe(201);
+    const { token } = regRes.json<{ token: string }>();
+
+    const patchRes = await app.inject({
+      method: 'PATCH',
+      url: '/api/auth/profile',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        name: 'Updated Researcher',
+        role_title: 'Lead UX Researcher',
+        organization: 'Mindora Lab',
+        bio: 'Information architecture and usability testing.',
+      },
+    });
+    expect(patchRes.statusCode).toBe(200);
+    expect(patchRes.json<{ user: { role_title: string } }>().user.role_title).toBe(
+      'Lead UX Researcher'
+    );
+
+    const meRes = await app.inject({
+      method: 'GET',
+      url: '/api/auth/me',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(meRes.json<{ user: { name: string; organization: string } }>().user.organization).toBe(
+      'Mindora Lab'
+    );
+
+    const pwRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/change-password',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { currentPassword: 'Password123!', newPassword: 'NewPassword456!' },
+    });
+    expect(pwRes.statusCode).toBe(200);
+
+    const loginRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { email: uniqueEmail, password: 'NewPassword456!' },
+    });
+    expect(loginRes.statusCode).toBe(200);
+  });
 });

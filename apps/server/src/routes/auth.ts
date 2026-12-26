@@ -103,6 +103,65 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   );
 
   app.get('/api/auth/me', { preHandler: [authenticate] }, async (request) => {
-    return { user: request.user };
+    const res = await pool.query<{
+      id: string;
+      email: string;
+      name: string;
+      bio: string;
+      role_title: string;
+      organization: string;
+    }>(
+      `SELECT id, email, name, bio, role_title, organization FROM users WHERE id = $1`,
+      [request.user.id]
+    );
+    return { user: res.rows[0] ?? request.user };
+  });
+
+  app.patch<{
+    Body: { name?: string; bio?: string; role_title?: string; organization?: string };
+  }>('/api/auth/profile', { preHandler: [authenticate] }, async (request, reply) => {
+    const name = request.body?.name?.trim();
+    if (!name || name.length < 2) {
+      return reply.code(400).send({ error: 'Name must be at least 2 characters' });
+    }
+    const bio = (request.body?.bio ?? '').slice(0, 500);
+    const roleTitle = (request.body?.role_title ?? '').slice(0, 120);
+    const organization = (request.body?.organization ?? '').slice(0, 120);
+
+    const res = await pool.query(
+      `UPDATE users
+       SET name = $1, bio = $2, role_title = $3, organization = $4
+       WHERE id = $5
+       RETURNING id, email, name, bio, role_title, organization`,
+      [name, bio, roleTitle, organization, request.user.id]
+    );
+    return { user: res.rows[0] };
+  });
+
+  app.post<{
+    Body: { currentPassword: string; newPassword: string };
+  }>('/api/auth/change-password', { preHandler: [authenticate] }, async (request, reply) => {
+    const { currentPassword, newPassword } = request.body ?? {};
+    if (!currentPassword || !newPassword || newPassword.length < 8) {
+      return reply
+        .code(400)
+        .send({ error: 'Current password and new password (min 8 chars) are required' });
+    }
+
+    const res = await pool.query<{ password_hash: string }>(
+      `SELECT password_hash FROM users WHERE id = $1`,
+      [request.user.id]
+    );
+    const row = res.rows[0];
+    if (!row || !(await bcrypt.compare(currentPassword, row.password_hash))) {
+      return reply.code(401).send({ error: 'Current password is incorrect' });
+    }
+
+    const nextHash = await bcrypt.hash(newPassword, 12);
+    await pool.query(`UPDATE users SET password_hash = $1 WHERE id = $2`, [
+      nextHash,
+      request.user.id,
+    ]);
+    return { updated: true };
   });
 }

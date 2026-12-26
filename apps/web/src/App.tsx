@@ -51,16 +51,15 @@ import { TreeTestingModal } from './components/TreeTestingModal';
 import { ResearchStudio } from './components/ResearchStudio';
 import { ParticipantRunner } from './components/ParticipantRunner';
 import { ToastBanner, type ToastMessage } from './components/ToastBanner';
+import { MindoraLogo } from './components/MindoraLogo';
+import { ProductGuide } from './components/ProductGuide';
+import { ProfileModal, type ProfileUser } from './components/ProfileModal';
 import { useBoardSync } from './yjs/useBoardSync';
 import { useDismissible } from './hooks/useDismissible';
 import { BOARD_TEMPLATES, type TemplateId } from './utils/templates';
 import { downloadPng, downloadSvg, exportPdf } from './utils/exportBoard';
 
-interface User {
-  id: string;
-  email: string;
-  name: string;
-}
+type User = ProfileUser;
 
 interface Workspace {
   id: string;
@@ -328,9 +327,10 @@ function BoardView({
         <div className="studio-panel pointer-events-auto flex items-center gap-3 rounded-2xl px-3.5 py-2">
           <button
             onClick={onBack}
-            className="font-editorial text-xl tracking-tight text-[#D94E28] hover:opacity-80"
+            title="Back to Workspace"
+            className="hover:opacity-80 transition"
           >
-            Mirro
+            <MindoraLogo size="sm" />
           </button>
           <span className="h-4 w-px bg-[#E2DFD7]" />
           <span className="text-sm font-semibold text-[#161618]">{boardTitle}</span>
@@ -1056,7 +1056,7 @@ export function App() {
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#F6F4EF] text-sm text-[#65635D]">
-        Preparing Mirro Studio...
+        Preparing Mindora Studio...
       </div>
     );
   }
@@ -1072,13 +1072,13 @@ export function App() {
           setUser(loggedInUser);
           const msg =
             mode === 'register'
-              ? `Your account has been created successfully. Welcome to the Mirro family, ${loggedInUser.name}!`
+              ? `Your account has been created successfully. Welcome to the Mindora family, ${loggedInUser.name}!`
               : `Welcome back! Great to see you again, ${loggedInUser.name}.`;
           setWelcomeBanner(msg);
           setToast({
             id: String(Date.now()),
             kind: 'welcome',
-            title: mode === 'register' ? 'Welcome to Mirro!' : 'Welcome back!',
+            title: mode === 'register' ? 'Welcome to Mindora!' : 'Welcome back!',
             subtitle: msg,
           });
         }}
@@ -1130,7 +1130,7 @@ export function App() {
       <header className="border-b border-[#E2DFD7] bg-white px-6 py-3.5">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-4">
-            <span className="font-editorial text-2xl text-[#D94E28]">Mirro</span>
+            <MindoraLogo size="md" />
             <div ref={wsMenuRef} className="relative">
               <button
                 type="button"
@@ -1399,11 +1399,88 @@ export function App() {
             ))}
           </div>
         )}
+            {/* Explore your next workshop (always visible for discovery) */}
+            <section className="mt-10 border-t border-[#E2DFD7] pt-8">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-editorial text-2xl text-[#161618]">
+                    Explore your next workshop
+                  </h2>
+                  <p className="text-xs text-[#65635D]">
+                    Launch a structured board or UX research method in one click.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  {
+                    title: 'Sprint Retrospective',
+                    desc: 'Reflect on wins, blockers, and action items with your team.',
+                    meta: '15–30 min · All levels',
+                    action: () => {
+                      setNewBoardTitle('Sprint Retrospective');
+                      setSelectedTemplate('retro');
+                      setShowTemplateModal(true);
+                    },
+                  },
+                  {
+                    title: 'Card Sorting Study',
+                    desc: 'Discover how users group navigation items (Open/Closed/Hybrid).',
+                    meta: 'UX Research · Live link',
+                    action: () => setDashboardTab('research'),
+                  },
+                  {
+                    title: 'Tree Testing Study',
+                    desc: 'Measure navigation findability, directness %, and time.',
+                    meta: 'UX Research · Analytics',
+                    action: () => setDashboardTab('research'),
+                  },
+                  {
+                    title: 'System Design Review',
+                    desc: 'Map services, caches, and databases with AI critique.',
+                    meta: 'Architecture · AI Ready',
+                    action: () => {
+                      setNewBoardTitle('System Architecture');
+                      setSelectedTemplate('system-design');
+                      setShowTemplateModal(true);
+                    },
+                  },
+                ].map((w) => (
+                  <div
+                    key={w.title}
+                    className="flex flex-col justify-between rounded-2xl border border-[#E2DFD7] bg-white p-4 transition hover:border-[#D94E28]/50 hover:shadow-sm"
+                  >
+                    <div>
+                      <div className="font-mono-tech text-[10px] uppercase text-[#1F6E58]">
+                        {w.meta}
+                      </div>
+                      <h3 className="mt-1 text-sm font-semibold text-[#161618]">{w.title}</h3>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#65635D]">{w.desc}</p>
+                    </div>
+                    <button
+                      onClick={w.action}
+                      className="mt-3 w-full rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] py-1.5 text-xs font-semibold text-[#161618] transition hover:border-[#D94E28] hover:text-[#D94E28]"
+                    >
+                      Start Workshop →
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
           </>
         )}
       </main>
 
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      <ProductGuide
+        onOpenResearch={() => setDashboardTab('research')}
+        onStartTemplate={(tpl, title) => {
+          setNewBoardTitle(title);
+          setSelectedTemplate(tpl);
+          setShowTemplateModal(true);
+        }}
+        onOpenProfile={() => setShowProfile(true)}
+      />
 
       {showTemplateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">
@@ -1463,36 +1540,19 @@ export function App() {
         </div>
       )}
       {showProfile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl border border-[#E2DFD7] bg-white p-6 shadow-xl animate-fade-up">
-            <h2 className="font-editorial text-2xl text-[#161618]">Your Profile</h2>
-            <div className="mt-4 space-y-2.5 text-xs">
-              <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
-                <div className="text-[#65635D]">Name</div>
-                <div className="mt-0.5 font-semibold text-[#161618]">{user.name}</div>
-              </div>
-              <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
-                <div className="text-[#65635D]">Email</div>
-                <div className="mt-0.5 font-semibold text-[#161618]">{user.email}</div>
-              </div>
-              <div className="rounded-xl border border-[#E2DFD7] bg-[#F6F4EF] p-3">
-                <div className="text-[#65635D]">Workspaces & Boards</div>
-                <div className="mt-0.5 font-mono-tech font-semibold text-[#161618]">
-                  {workspaces.length} workspace(s) · {boards.length} board(s)
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={() => setShowProfile(false)}
-              className="mt-5 w-full rounded-xl bg-[#161618] py-2 text-xs font-semibold text-white hover:opacity-90"
-            >
-              Close
-            </button>
-          </div>
-        </div>
+        <ProfileModal
+          user={user}
+          workspaceCount={workspaces.length}
+          boardCount={boards.length}
+          onUpdated={(updated) => setUser(updated)}
+          onNotify={(title, subtitle) =>
+            setToast({ id: String(Date.now()), kind: 'success', title, subtitle })
+          }
+          onClose={() => setShowProfile(false)}
+        />
       )}
       <footer className="mx-auto mt-10 max-w-6xl border-t border-[#E2DFD7] px-6 py-5 text-center text-[11px] text-[#65635D]">
-        © 2026 Mirro Studio · Realtime Collaborative Whiteboard &amp; UX Research Suite · All rights reserved.
+        © 2026 Mindora Studio · Collaborative Whiteboard &amp; UX Research Platform · All rights reserved.
       </footer>
     </div>
   );

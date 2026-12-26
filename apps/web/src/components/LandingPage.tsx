@@ -14,6 +14,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { MindoraLogo } from './MindoraLogo';
 
 interface LandingPageProps {
   onAuthSuccess: (
@@ -76,7 +77,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <header className="sticky top-0 z-30 border-b border-[#E2DFD7] bg-[#F6F4EF]/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
           <div className="flex items-center gap-6">
-            <span className="font-editorial text-2xl text-[#D94E28]">Mirro</span>
+            <MindoraLogo size="md" />
             <nav className="hidden md:flex items-center gap-5 text-xs font-medium text-[#65635D]">
               <a href="#workflow" className="hover:text-[#161618]">Workflow</a>
               <a href="#capabilities" className="hover:text-[#161618]">Capabilities</a>
@@ -253,7 +254,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* Workflow & Capabilities */}
       <section id="workflow" className="border-t border-[#E2DFD7] bg-white py-14">
         <div className="mx-auto max-w-6xl px-6">
-          <h2 className="font-editorial text-3xl text-[#161618]">How teams work in Mirro</h2>
+          <h2 className="font-editorial text-3xl text-[#161618]">How teams work in Mindora</h2>
           <p className="mt-1 text-sm text-[#65635D]">
             Everything you expect from modern whiteboards, engineered for conflict-free scale.
           </p>
@@ -317,7 +318,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             onClick={() => openAuth('register')}
             className="text-xs font-semibold text-[#D94E28] hover:underline"
           >
-            Launch Mirro Studio →
+            Launch Mindora Studio →
           </button>
         </div>
       </section>
@@ -327,7 +328,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs">
           <div className="w-full max-w-sm rounded-2xl border border-[#E2DFD7] bg-white p-7 shadow-xl animate-fade-up">
             <div className="flex items-center justify-between">
-              <span className="font-editorial text-2xl text-[#D94E28]">Mirro</span>
+              <span className="font-editorial text-2xl text-[#D94E28]">Mindora</span>
               <button
                 onClick={() => setAuthModalOpen(false)}
                 className="rounded-lg p-1 text-[#65635D] hover:bg-[#EFECE4]"
@@ -416,7 +417,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               className="mt-4 w-full text-center text-xs font-medium text-[#65635D] hover:text-[#161618]"
             >
               {authMode === 'login'
-                ? 'New to Mirro? Create an account'
+                ? 'New to Mindora? Create an account'
                 : 'Already have an account? Sign in'}
             </button>
           </div>

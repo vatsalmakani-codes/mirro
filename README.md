@@ -1,6 +1,6 @@
-# Mirro
+# Mindora
 
-Mirro is a realtime collaborative infinite-canvas whiteboard with offline-first CRDT synchronization, server-enforced role-based access control, version history with snapshot compaction, threaded comments with `@mentions`, and an async AI facilitator.
+Mindora is a realtime collaborative infinite-canvas whiteboard with offline-first CRDT synchronization, server-enforced role-based access control, an async AI facilitator, and a Postgres-backed UX Research Studio (Card Sorting & Tree Testing).
 
 ## Architecture
 
